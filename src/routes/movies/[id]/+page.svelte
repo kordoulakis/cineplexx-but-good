@@ -1,376 +1,308 @@
 <script lang="ts">
-	import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
-	import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
-	import { cinemas } from '$lib/data/cinemas';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
-	import { untrack } from 'svelte';
-	import DateSelector from '$lib/components/DateSelector.svelte';
-	import ThemeSwitcher from '$lib/components/ThemeSwitcher.svelte';
-	import { Badge } from '$lib/components/ui/badge';
+	import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
+	import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
+	import DateStrip from '$lib/components/DateStrip.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
+	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
+	import NextDateButton from '$lib/components/NextDateButton.svelte';
+	import PageMeta from '$lib/components/PageMeta.svelte';
+	import ShowtimeChip from '$lib/components/ShowtimeChip.svelte';
+	import ToggleChip from '$lib/components/ToggleChip.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { getCleanTech, formatTime, purchaseUrl } from '$lib/utils/sessions';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-	import ClockIcon from '@lucide/svelte/icons/clock';
 	import FilmIcon from '@lucide/svelte/icons/film';
-	import PlayIcon from '@lucide/svelte/icons/play';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
-	import TicketIcon from '@lucide/svelte/icons/ticket';
+	import PlayIcon from '@lucide/svelte/icons/play';
+	import { DetailParams } from '$lib/state/detailParams.svelte';
+	import { navigation } from '$lib/state/navigation.svelte';
+	import { peekSchedule, prefetchSchedules, ScheduleResource } from '$lib/state/schedule.svelte';
+	import {
+		addDays,
+		daysBetween,
+		formatDateLabel,
+		formatLongDate,
+		formatShortDate,
+		MAX_DAYS_AHEAD
+	} from '$lib/utils/dates';
+	import { mergeListings } from '$lib/utils/filters';
+	import { formatRating } from '$lib/utils/ratings';
+	import { groupSessionsByCinema } from '$lib/utils/sessions';
+	import { hrefWithDate } from '$lib/utils/urlState';
 
-	const today = new Date().toISOString().split('T')[0];
+	/** Days ahead (from today and from the selected date) that are prefetched and marked. */
+	const LOOKAHEAD_DAYS = 7;
+
 	const slug = $derived(page.params.id ?? '');
+	const params = new DetailParams({ defaultShowOnlyOv: false });
+	const schedule = new ScheduleResource(() => params.date);
 
-	const dateParam = page.url.searchParams.get('date');
-	let selectedDate = $state(dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today);
-
-	// Keep the chosen date in the URL so the page is shareable / reload-safe.
-	$effect(() => {
-		if (!browser) return;
-		const target = selectedDate === today ? '' : `?date=${selectedDate}`;
-		const current = page.url.search;
-		if ((target || '') !== (current || '')) {
-			goto(`/movies/${slug}${target}`, { replaceState: true, keepFocus: true, noScroll: true });
-		}
-	});
-
-	// Per-date cache: a date is fetched at most once and reused, so switching dates
-	// is instant. Nearby dates are prefetched in the background.
-	const PREFETCH_DAYS = 7;
-	let cache = $state<Record<string, CinemaSchedules>>({});
-	const inflight = new Map<string, Promise<CinemaSchedules>>();
-	let error = $state<string | null>(null);
-
-	let searchingNextDate = $state(false);
-	let noFutureMatch = $state(false);
-
-	function loadDate(dateStr: string): Promise<CinemaSchedules> {
-		const cached = untrack(() => cache[dateStr]);
-		if (cached) return Promise.resolve(cached);
-		const existing = inflight.get(dateStr);
-		if (existing) return existing;
-		const promise = (async () => {
-			const res = await fetch(`/api/movies?date=${dateStr}`);
-			if (!res.ok) throw new Error(`Failed to fetch: ${res.statusText}`);
-			const data = (await res.json()) as CinemaSchedules;
-			cache = { ...cache, [dateStr]: data };
-			return data;
-		})().finally(() => inflight.delete(dateStr));
-		inflight.set(dateStr, promise);
-		return promise;
+	/** Every listing of this film on a day (several cinemas, possibly language variants). */
+	function listingsFor(sched: CinemaSchedules | null | undefined): TrimmedMovie[] {
+		if (!sched) return [];
+		return Object.values(sched).flatMap((r) => (r.ok ? r.data.filter((m) => m.slug === slug) : []));
 	}
 
-	function buildDetail(sched: CinemaSchedules) {
-		let meta: TrimmedMovie | null = null;
-		const sessions: TrimmedMovie['sessions'] = [];
-		for (const result of Object.values(sched)) {
-			if (!result.ok) continue;
-			for (const m of result.data) {
-				if (m.slug !== slug) continue;
-				if (!meta) meta = m;
-				sessions.push(...m.sessions);
-			}
-		}
-		const byCinema = new Map<string, TrimmedMovie['sessions']>();
-		for (const s of sessions) {
-			const list = byCinema.get(s.cinemaName) ?? [];
-			list.push(s);
-			byCinema.set(s.cinemaName, list);
-		}
-		const groups = [...byCinema.entries()]
-			.map(([cinemaName, list]) => ({
-				cinemaName,
-				cinemaKey: cinemas.find((c) => String(c.id) === list[0]?.cinemaId)?.key,
-				sessions: [...list].sort(
-					(a, b) => new Date(a.showtime).getTime() - new Date(b.showtime).getTime()
-				)
-			}))
-			.sort((a, b) => a.cinemaName.localeCompare(b.cinemaName));
-		return { meta, groups, count: sessions.length };
+	function screeningsOn(sched: CinemaSchedules | null | undefined) {
+		const sessions = listingsFor(sched).flatMap((m) => m.sessions);
+		return params.showOnlyOv ? sessions.filter((s) => s.isOv) : sessions;
 	}
 
-	const currentSchedules = $derived(cache[selectedDate]);
-	const detail = $derived(buildDetail(currentSchedules ?? {}));
-	const schedulesLoading = $derived(currentSchedules === undefined);
-	const fallbackTitle = $derived(slug.replace(/-/g, ' '));
+	const groups = $derived(groupSessionsByCinema(screeningsOn(schedule.data)));
 
-	// Sticky metadata: once we've loaded this film's details keep showing them, even
-	// while a new date fetches or on a date where the film isn't playing. Reset when
-	// navigating to a different film.
-	let stickyMeta = $state<TrimmedMovie | null>(null);
-	$effect(() => {
-		slug;
-		untrack(() => (stickyMeta = null));
-	});
-	$effect(() => {
-		if (detail.meta) stickyMeta = detail.meta;
-	});
-	const displayMeta = $derived(detail.meta ?? stickyMeta);
-
-	// Load the selected date (instant if cached) and prefetch the coming week.
-	$effect(() => {
-		const base = selectedDate;
-		untrack(() => {
-			error = null;
-			noFutureMatch = false;
-			loadDate(base).catch((err) => {
-				console.error('Movie detail fetch crashed:', err);
-				if (selectedDate === base) error = 'Could not load showtimes. Please try again later.';
-			});
-			const d = new Date(base);
-			for (let i = 1; i <= PREFETCH_DAYS; i++) {
-				d.setDate(d.getDate() + 1);
-				loadDate(d.toISOString().split('T')[0]).catch(() => {});
-			}
-		});
-	});
-
-	async function goToNextScreening() {
-		searchingNextDate = true;
-		noFutureMatch = false;
-		const probe = new Date(selectedDate);
-		for (let i = 0; i < 60; i++) {
-			probe.setDate(probe.getDate() + 1);
-			const dateStr = probe.toISOString().split('T')[0];
-			try {
-				const data = await loadDate(dateStr);
-				if (buildDetail(data).count > 0) {
-					selectedDate = dateStr;
-					searchingNextDate = false;
-					return;
-				}
-			} catch {
-				// keep probing
-			}
-		}
-		searchingNextDate = false;
-		noFutureMatch = true;
-	}
-
-	const formattedStart = $derived(
-		displayMeta?.startDate
-			? new Date(displayMeta.startDate).toLocaleDateString(undefined, {
-					day: 'numeric',
-					month: 'long',
-					year: 'numeric'
-				})
-			: null
+	const lookaheadDates = $derived(
+		[
+			...new Set([
+				...Array.from({ length: LOOKAHEAD_DAYS + 1 }, (_, i) => addDays(params.today, i)),
+				...Array.from({ length: LOOKAHEAD_DAYS }, (_, i) => addDays(params.date, i + 1))
+			])
+		]
+			.filter((d) => daysBetween(params.today, d) <= MAX_DAYS_AHEAD)
+			.sort()
 	);
+
+	// Warm the cache for the coming days so switching dates is instant and the strip can mark them.
+	$effect(() => {
+		const dates = lookaheadDates.filter((d) => d !== params.date);
+		const controller = new AbortController();
+		void prefetchSchedules(dates, controller.signal);
+		return () => controller.abort();
+	});
+
+	/** true / false once a day is loaded, undefined while unknown. */
+	const hasScreenings = (date: string): boolean | undefined => {
+		const sched = date === params.date ? (schedule.data ?? peekSchedule(date)) : peekSchedule(date);
+		return sched ? screeningsOn(sched).length > 0 : undefined;
+	};
+
+	const nextKnownDate = $derived(
+		lookaheadDates.find((d) => d > params.date && hasScreenings(d) === true)
+	);
+
+	// Film details: from the selected day, else from any loaded day nearby, else the last ones seen.
+	let lastSeen = $state<{ slug: string; meta: TrimmedMovie } | null>(null);
+	const meta = $derived(
+		mergeListings(listingsFor(schedule.data)) ??
+			lookaheadDates.map((d) => mergeListings(listingsFor(peekSchedule(d)))).find(Boolean) ??
+			(lastSeen?.slug === slug ? lastSeen.meta : null)
+	);
+	$effect(() => {
+		if (meta) lastSeen = { slug, meta };
+	});
+
+	const fallbackTitle = $derived(slug.replace(/-/g, ' '));
+	const title = $derived(meta?.title ?? fallbackTitle);
+	const rating = $derived(formatRating(meta?.rating));
+	const releaseDate = $derived(meta?.startDate ? formatLongDate(meta.startDate) : null);
+	const dateLabel = $derived(formatDateLabel(params.date, params.today));
+	const datePhrase = $derived(
+		dateLabel === 'Today' || dateLabel === 'Tomorrow' ? dateLabel.toLowerCase() : `on ${dateLabel}`
+	);
+	const description = $derived(
+		meta?.descriptionShort
+			? meta.descriptionShort.length > 160
+				? `${meta.descriptionShort.slice(0, 157)}…`
+				: meta.descriptionShort
+			: `Showtimes for ${title} at Cineplexx cinemas in Vienna, with OV screenings flagged.`
+	);
+
+	// "Back" returns to the previous in-app view (with its filters) when there is one.
+	const canGoBack = $derived(navigation.previous !== null);
 </script>
 
-<svelte:head>
-	<title>{displayMeta?.title ?? fallbackTitle} · Cineplexx but good</title>
-</svelte:head>
+<PageMeta {title} {description} />
 
-<div class="flex w-full flex-1 flex-col items-center">
-	<div class="flex w-full max-w-5xl flex-col px-4 py-8">
-		<header
-			class="mb-8 flex w-full items-center justify-between gap-4 border-b-4 border-primary pb-4"
-		>
-			<a
-				href="/"
-				class="flex items-center gap-2 text-sm font-bold text-muted-foreground transition-colors hover:text-primary"
+<div class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
+	<Button
+		href="/"
+		variant="ghost"
+		size="sm"
+		class="-ml-2 w-fit gap-1.5 text-muted-foreground hover:text-primary"
+		onclick={(event: MouseEvent) => {
+			if (canGoBack) {
+				event.preventDefault();
+				history.back();
+			}
+		}}
+	>
+		<ArrowLeftIcon class="size-4" />
+		{canGoBack ? 'Back' : 'All showtimes'}
+	</Button>
+
+	<!-- Film details (stay put while dates load) -->
+	<div class="flex flex-col gap-6 sm:flex-row">
+		{#if meta?.posterImage?.startsWith('https://')}
+			<img
+				src={meta.posterImage}
+				alt="Poster for {meta.title}"
+				width="192"
+				height="288"
+				decoding="async"
+				class="mx-auto h-72 w-48 shrink-0 rounded-lg object-cover shadow-lg sm:mx-0"
+			/>
+		{/if}
+		<div class="flex flex-1 flex-col gap-3">
+			<h1
+				class="text-center text-4xl leading-none font-black tracking-tighter text-balance uppercase sm:text-left sm:text-5xl"
 			>
-				<ArrowLeftIcon class="h-4 w-4" />
-				<span>All showtimes</span>
-			</a>
-			<ThemeSwitcher />
-		</header>
-
-		<!-- Movie header (persists across date changes) -->
-		<div class="flex flex-col gap-6 sm:flex-row">
-			{#if displayMeta?.posterImage?.startsWith('https://')}
-				<img
-					src={displayMeta.posterImage}
-					alt=""
-					class="mx-auto h-72 w-48 shrink-0 rounded-lg object-cover shadow-lg sm:mx-0"
-				/>
+				{title}
+			</h1>
+			{#if meta?.titleOriginalCalculated && meta.titleOriginalCalculated !== meta.title}
+				<p class="text-center text-sm text-muted-foreground italic sm:text-left">
+					{meta.titleOriginalCalculated}
+				</p>
 			{/if}
-			<div class="flex flex-1 flex-col gap-3">
-				<h1
-					class="text-center text-4xl leading-none font-black tracking-tighter uppercase sm:text-left sm:text-5xl"
-				>
-					{displayMeta?.title ?? fallbackTitle}
-				</h1>
-				{#if displayMeta && displayMeta.titleOriginalCalculated && displayMeta.titleOriginalCalculated !== displayMeta.title}
-					<p class="text-center text-sm text-muted-foreground italic sm:text-left">
-						{displayMeta.titleOriginalCalculated}
-					</p>
-				{/if}
 
-				{#if displayMeta}
-					<div class="flex flex-wrap justify-center gap-2 sm:justify-start">
-						{#if displayMeta.isOv}
-							<Badge
-								variant="default"
-								class="bg-ov px-1.5 py-0 text-[10px] font-semibold tracking-wider text-ov-foreground uppercase hover:bg-ov/90"
-								>OV</Badge
-							>
-						{/if}
-						{#if displayMeta.rating}
-							<Badge
-								variant="outline"
-								class="border-muted-foreground/20 px-1.5 py-0 text-[10px] font-medium text-muted-foreground"
-								>{displayMeta.rating}</Badge
-							>
-						{/if}
-						{#if displayMeta.runTime}
-							<Badge
-								variant="outline"
-								class="flex items-center gap-1 border-muted-foreground/20 px-1.5 py-0 text-[10px] font-medium text-muted-foreground"
-							>
-								<FilmIcon class="h-3 w-3" />{displayMeta.runTime} min
-							</Badge>
-						{/if}
-					</div>
+			{#if meta}
+				<div class="flex flex-wrap justify-center gap-1.5 sm:justify-start">
+					{#if meta.isOv}
+						<span
+							class="inline-flex h-5 items-center rounded bg-ov px-1.5 text-[11px] font-bold tracking-wide text-ov-foreground uppercase"
+							title="Has original-version screenings">OV</span
+						>
+					{/if}
+					{#if rating}
+						<span
+							class="inline-flex h-5 items-center rounded border border-muted-foreground/30 px-1.5 text-[11px] font-semibold text-muted-foreground"
+							title={meta.rating ?? undefined}>{rating}</span
+						>
+					{/if}
+					{#if meta.runTime}
+						<span
+							class="inline-flex h-5 items-center gap-1 rounded border border-muted-foreground/30 px-1.5 text-[11px] font-semibold text-muted-foreground"
+						>
+							<FilmIcon class="size-3" aria-hidden="true" />{meta.runTime} min
+						</span>
+					{/if}
+				</div>
 
-					<div class="space-y-1.5 text-sm text-muted-foreground">
-						{#if displayMeta.genres.length > 0}
-							<p>{displayMeta.genres.join(', ')}</p>
-						{/if}
-						{#if displayMeta.directors.length > 0}
-							<p>
-								<span class="font-semibold text-foreground/70">Dir.</span>
-								{displayMeta.directors.join(', ')}
-							</p>
-						{/if}
-						{#if displayMeta.actors.length > 0}
-							<p>
-								<span class="font-semibold text-foreground/70">Cast</span>
-								{displayMeta.actors.slice(0, 6).join(', ')}{displayMeta.actors.length > 6
-									? '…'
-									: ''}
-							</p>
-						{/if}
-						{#if formattedStart}
-							<p>
-								<span class="font-semibold text-foreground/70">Release</span>
-								{formattedStart}
-							</p>
-						{/if}
-					</div>
-
-					{#if displayMeta.descriptionShort}
-						<p class="text-sm leading-relaxed text-muted-foreground italic">
-							{displayMeta.descriptionShort}
+				<div class="space-y-1.5 text-sm text-muted-foreground">
+					{#if meta.genres.length > 0}<p>{meta.genres.join(', ')}</p>{/if}
+					{#if meta.directors.length > 0}
+						<p>
+							<span class="font-semibold text-foreground/80">Dir.</span>
+							{meta.directors.join(', ')}
 						</p>
 					{/if}
-
-					{#if displayMeta.trailerUrl}
-						<a
-							href={displayMeta.trailerUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-						>
-							<PlayIcon class="h-4 w-4" /> Watch trailer
-						</a>
+					{#if meta.actors.length > 0}
+						<p>
+							<span class="font-semibold text-foreground/80">Cast</span>
+							{meta.actors.slice(0, 6).join(', ')}{meta.actors.length > 6 ? '…' : ''}
+						</p>
 					{/if}
+					{#if releaseDate}
+						<p><span class="font-semibold text-foreground/80">Release</span> {releaseDate}</p>
+					{/if}
+				</div>
+
+				{#if meta.descriptionShort}
+					<p class="text-sm leading-relaxed text-muted-foreground">{meta.descriptionShort}</p>
 				{/if}
-			</div>
+
+				{#if meta.trailerUrl}
+					<a
+						href={meta.trailerUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+					>
+						<PlayIcon class="size-4" aria-hidden="true" /> Watch trailer
+					</a>
+				{/if}
+			{/if}
+		</div>
+	</div>
+
+	<section class="mt-4 flex flex-col gap-4" aria-labelledby="showtimes-heading">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 id="showtimes-heading" class="text-2xl font-black tracking-tighter uppercase sm:text-3xl">
+				Showtimes
+			</h2>
+			<ToggleChip
+				tone="ov"
+				pressed={params.showOnlyOv}
+				onclick={() => (params.showOnlyOv = !params.showOnlyOv)}
+			>
+				OV / OmU only
+			</ToggleChip>
 		</div>
 
-		<!-- Date picker -->
-		<div class="mt-10 flex flex-col items-center gap-2">
-			<span
-				class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-			>
-				<ClockIcon class="h-3.5 w-3.5" /> Showtimes
-			</span>
-			<DateSelector bind:value={selectedDate} />
+		<div
+			class="sticky top-0 z-30 -mx-4 border-b border-border bg-background/90 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/75"
+		>
+			<DateStrip
+				bind:value={params.date}
+				today={params.today}
+				marks={hasScreenings}
+				label="Showtime date"
+			/>
 		</div>
 
-		<!-- Showtimes by cinema (only this section reacts to fetching) -->
-		{#if error}
-			<div
-				class="mt-8 rounded-md border border-destructive bg-destructive/10 px-4 py-3 text-destructive"
-			>
-				<p class="font-bold">Critical Error</p>
-				<p>{error}</p>
+		{#if schedule.error}
+			<ErrorBanner
+				title="Couldn’t load showtimes"
+				message={schedule.error}
+				onRetry={() => schedule.reload()}
+				retrying={schedule.loading}
+			/>
+		{:else if !schedule.data}
+			<div class="flex min-h-40 items-center justify-center" aria-busy="true">
+				<p class="animate-pulse text-muted-foreground">Loading showtimes…</p>
 			</div>
-		{:else if schedulesLoading}
-			<div class="mt-8 flex min-h-40 items-center justify-center">
-				<p class="animate-pulse text-lg">Loading showtimes…</p>
-			</div>
-		{:else if detail.groups.length > 0}
-			<div class="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
-				{#each detail.groups as group (group.cinemaName)}
-					<section class="space-y-3">
-						<h2
+		{:else if groups.length > 0}
+			<div class="grid grid-cols-1 gap-8 sm:grid-cols-2">
+				{#each groups as group (group.name)}
+					<section class="flex flex-col gap-3" aria-label="Showtimes at {group.name}">
+						<h3
 							class="flex items-center gap-1.5 border-b-2 border-primary/20 pb-2 text-lg font-black tracking-tighter text-primary uppercase"
 						>
-							<MapPinIcon class="h-4 w-4 shrink-0" />
-							{#if group.cinemaKey}
+							<MapPinIcon class="size-4 shrink-0" aria-hidden="true" />
+							{#if group.key}
 								<a
-									href={`/?cinemas=${group.cinemaKey}&date=${selectedDate}`}
-									class="underline decoration-primary/30 decoration-2 underline-offset-4 transition-colors hover:text-primary/80 hover:decoration-primary/80"
+									href={hrefWithDate(`/cinemas/${group.key}`, params.date)}
+									class="underline decoration-primary/30 decoration-2 underline-offset-4 transition-colors hover:decoration-primary/80"
 								>
-									{group.cinemaName}
+									{group.name}
 								</a>
 							{:else}
-								{group.cinemaName}
+								{group.name}
 							{/if}
-						</h2>
+						</h3>
 						<div class="flex flex-wrap gap-2">
 							{#each group.sessions as session (session.id)}
-								{@const techs = getCleanTech(session.technologies, session.screenName)}
-								<Button
-									variant="outline"
-									href={session.isPurchasable ? purchaseUrl(session.id) : undefined}
-									target={session.isPurchasable ? '_blank' : undefined}
-									rel={session.isPurchasable ? 'noopener noreferrer' : undefined}
-									class="flex h-auto flex-col items-center gap-1 border-input bg-card/60 px-3.5 py-2 font-mono text-sm hover:bg-accent hover:text-accent-foreground"
-								>
-									<span class="font-bold tabular-nums">{formatTime(session.showtime)}</span>
-									<span class="font-sans text-[10px] text-muted-foreground"
-										>{session.screenName}</span
-									>
-									{#if techs.length > 0 || session.isOv}
-										<div class="mt-1 flex flex-wrap justify-center gap-1">
-											{#if session.isOv}
-												<Badge
-													variant="default"
-													class="h-3.5 border-none bg-ov px-1.5 py-0 text-[9px] leading-none font-black text-ov-foreground uppercase hover:bg-ov/90"
-													>OV</Badge
-												>
-											{/if}
-											{#each techs as tech (tech)}
-												{#if tech !== 'OV'}
-													<Badge
-														variant="outline"
-														class="h-3.5 border-primary/20 bg-primary/5 px-1.5 py-0 text-[9px] leading-none font-black text-primary/80 uppercase"
-														>{tech}</Badge
-													>
-												{/if}
-											{/each}
-										</div>
-									{/if}
-									{#if session.isPurchasable}
-										<span
-											class="mt-1 flex items-center gap-1 text-[10px] font-black text-primary uppercase"
-										>
-											<TicketIcon class="h-3 w-3" />
-											Tickets
-										</span>
-									{/if}
-								</Button>
+								<ShowtimeChip {session} />
 							{/each}
 						</div>
 					</section>
 				{/each}
 			</div>
 		{:else}
-			<div class="mt-10 flex flex-col items-center justify-center gap-4 py-12 text-center">
-				{#if noFutureMatch}
-					<p class="text-lg font-semibold">No upcoming date has a screening for this film.</p>
-					<p class="text-sm text-muted-foreground">It may have left the schedule.</p>
+			<EmptyState
+				title={params.showOnlyOv
+					? `No original-version screenings ${datePhrase}.`
+					: `No showtimes for this film ${datePhrase}.`}
+			>
+				{#if nextKnownDate}
+					<Button onclick={() => (params.date = nextKnownDate)}>
+						Next screening: {formatShortDate(nextKnownDate)}
+					</Button>
 				{:else}
-					<p class="text-lg font-semibold">No showtimes for this film on this date.</p>
-					<Button onclick={goToNextScreening} disabled={searchingNextDate} class="gap-2">
-						{searchingNextDate ? 'Searching…' : 'Find next screening'}
+					{#key `${params.date}|${params.showOnlyOv}|${slug}`}
+						<NextDateButton
+							from={params.date}
+							matches={(s) => screeningsOn(s).length > 0}
+							onFound={(date) => (params.date = date)}
+							label="Find next screening"
+							notFoundText="No upcoming screening in the published schedule. It may have left cinemas."
+						/>
+					{/key}
+				{/if}
+				{#if params.showOnlyOv}
+					<Button variant="outline" onclick={() => (params.showOnlyOv = false)}>
+						Show all versions
 					</Button>
 				{/if}
-			</div>
+			</EmptyState>
 		{/if}
-	</div>
+	</section>
 </div>

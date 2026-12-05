@@ -1,17 +1,31 @@
 <script lang="ts">
-	import SunIcon from "@lucide/svelte/icons/sun";
-	import MoonIcon from "@lucide/svelte/icons/moon";
+	import { setMode, userPrefersMode } from 'mode-watcher';
+	import MonitorIcon from '@lucide/svelte/icons/monitor';
+	import MoonIcon from '@lucide/svelte/icons/moon';
+	import SunIcon from '@lucide/svelte/icons/sun';
+	import { Button } from '$lib/components/ui/button';
 
-	import { toggleMode } from "mode-watcher";
-	import { Button } from "$lib/components/ui/button/index.js";
+	// Cycles system → light → dark → system, so "follow my device" is always reachable again.
+	const order = ['system', 'light', 'dark'] as const;
+	const labels = { system: 'System', light: 'Light', dark: 'Dark' };
+
+	const current = $derived(userPrefersMode.current);
+	const next = $derived(order[(order.indexOf(current) + 1) % order.length]);
+	const description = $derived(`Theme: ${labels[current]}. Switch to ${labels[next]}.`);
 </script>
 
-<Button onclick={toggleMode} variant="outline" size="icon" class="cursor-pointer">
-	<SunIcon
-		class="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all! dark:scale-0 dark:-rotate-90"
-	/>
-	<MoonIcon
-		class="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all! dark:scale-100 dark:rotate-0"
-	/>
-	<span class="sr-only">Toggle theme</span>
+<Button
+	onclick={() => setMode(next)}
+	variant="ghost"
+	size="icon"
+	aria-label={description}
+	title={description}
+>
+	{#if current === 'light'}
+		<SunIcon class="size-[1.2rem]" />
+	{:else if current === 'dark'}
+		<MoonIcon class="size-[1.2rem]" />
+	{:else}
+		<MonitorIcon class="size-[1.2rem]" />
+	{/if}
 </Button>

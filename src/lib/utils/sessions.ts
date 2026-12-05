@@ -1,45 +1,65 @@
 /**
- * Shared helpers for rendering movie sessions (showtimes).
- * Used by MovieCard, the movie detail page, and the "Now & Soon" view so the
- * tech-badge and time formatting logic stays identical everywhere.
+ * Shared helpers for individual movie sessions (showtimes). Tag interpretation
+ * (techs, OV, language, availability) happens once on the server, in
+ * `sessionTags.ts`; these helpers only work with the normalised fields.
  */
-
-import { cinemas } from '$lib/data/cinemas';
-
-const TECH_TARGETS = ['IMAX', '2D', '3D', '4DX', 'ATMOS', 'OV', 'VIP', 'DBOX'];
+import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
+import { cinemas, getCinemaByApiId } from '$lib/data/cinemas';
+import { showtimeMs } from './dates';
 
 /**
- * Resolve a session's numeric cinemaId to the short cinema name (e.g. "Apollo",
- * "SCS"). Used when showtimes from multiple cinemas share a card and each one
- * needs a compact label. Falls back to the provided name if the id is unknown.
+ * How long after its start a session still counts as current: cinemas run ~15
+ * minutes of trailers first, so it is still listed normally and bookable.
  */
+export const SESSION_GRACE_MS = 15 * 60 * 1000;
+
+/** Short cinema name ("Apollo", "SCS") for a session's numeric cinema id. */
 export function cinemaShortName(cinemaId: string, fallback = ''): string {
-	return cinemas.find((c) => String(c.id) === cinemaId)?.name ?? fallback;
+	return getCinemaByApiId(cinemaId)?.name ?? fallback;
 }
 
-/**
- * Reduce a session's raw technology matrix + screen name to a clean, de-duped
- * list of the badges we care about (e.g. ['IMAX', 'ATMOS']). IMAX is also
- * inferred from the screen name.
- */
-export function getCleanTech(techMatrix: string[][], screenName: string): string[] {
-	const flattened = techMatrix.flat().map((t) => t.toUpperCase());
-	if (screenName.toUpperCase().includes('IMAX')) {
-		flattened.push('IMAX');
-	}
-	return [...new Set(flattened.filter((t) => TECH_TARGETS.includes(t)))];
-}
-
-/** Format an ISO datetime string as a 24h HH:MM local time. */
-export function formatTime(isoString: string): string {
-	return new Date(isoString).toLocaleTimeString([], {
-		hour: '2-digit',
-		minute: '2-digit',
-		hour12: false
-	});
-}
-
-/** Build the direct link to the ticket purchase wizard for a given session id. */
+/** Direct link to the ticket purchase wizard for a session. */
 export function purchaseUrl(sessionId: string): string {
-	return `https://cineplexx.at/purchase/wizard/${sessionId}`;
+	return `https://cineplexx.at/purchase/wizard/${encodeURIComponent(sessionId)}`;
+}
+
+/** Has this session started more than the grace period ago? */
+export function isPastSession(session: TrimmedSession, nowMs: number): boolean {
+	const start = showtimeMs(session.showtime);
+	return !Number.isNaN(start) && start + SESSION_GRACE_MS < nowMs;
+}
+
+/** A copy of `sessions` in chronological order. */
+export function sortByShowtime(sessions: TrimmedSession[]): TrimmedSession[] {
+	return [...sessions].sort((a, b) => showtimeMs(a.showtime) - showtimeMs(b.showtime));
+}
+
+export interface CinemaSessionGroup {
+	/** Schedule cinema key, when the session's cinema id is known. */
+	key: string | undefined;
+	/** Short name when known, otherwise the API's full cinema name. */
+	name: string;
+	sessions: TrimmedSession[];
+}
+
+/** Group sessions by cinema (in schedule order), each group sorted by time. */
+export function groupSessionsByCinema(sessions: TrimmedSession[]): CinemaSessionGroup[] {
+	const groups: CinemaSessionGroup[] = [];
+	for (const session of sessions) {
+		const cinema = getCinemaByApiId(session.cinemaId);
+		const name = cinema?.name ?? session.cinemaName;
+		let group = groups.find((g) => g.name === name);
+		if (!group) {
+			group = { key: cinema?.key, name, sessions: [] };
+			groups.push(group);
+		}
+		group.sessions.push(session);
+	}
+	const order = (g: CinemaSessionGroup) => {
+		const index = cinemas.findIndex((c) => c.key === g.key);
+		return index === -1 ? cinemas.length : index;
+	};
+	return groups
+		.map((g) => ({ ...g, sessions: sortByShowtime(g.sessions) }))
+		.sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name));
 }

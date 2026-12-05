@@ -1,4 +1,4 @@
-export type { MovieVersion } from './movie/MovieVersion';
+export type { Tech, OvType, Availability } from './movie/SessionTags';
 export type { TrimmedSession } from './movie/TrimmedSession';
 export type { TrimmedMovie } from './movie/TrimmedMovie';
 export type { RawMovieVersion } from './movie/RawMovieVersion';
@@ -13,6 +13,6 @@ export type { CinemaLocation } from './cinema/CinemaLocation';
 
 export type { FetchResult } from './api/FetchResult';
 
-export type { ViewMode } from './filter/ViewMode';
+export type { ViewMode, SortMode } from './filter/ViewMode';
 export type { FilterState } from './filter/FilterState';
 export type { SessionFilterOptions } from './filter/SessionFilterOptions';

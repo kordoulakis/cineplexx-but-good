@@ -6,7 +6,7 @@ export interface RawSession {
 	screenName: string;
 	technologies: string[][];
 	showtime: string;
-	conceptAttributesNames?: string[];
+	conceptAttributesNames?: (string | null)[];
 	salesChannels?: string;
 	status?: string;
 	[key: string]: unknown;

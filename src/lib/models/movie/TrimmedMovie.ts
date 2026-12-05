@@ -1,16 +1,14 @@
-import type { MovieVersion } from './MovieVersion';
 import type { TrimmedSession } from './TrimmedSession';
 
 export interface TrimmedMovie {
+	/** Cineplexx film id (e.g. HO00018125). Unique per version, unlike the title or slug. */
+	id: string;
 	title: string;
 	titleOriginalCalculated: string;
 	slug: string;
 	startDate: string;
-	comingSoon: boolean;
-	availableVersCMS: MovieVersion[];
 	sessions: TrimmedSession[];
 	isOv: boolean;
-	isImax: boolean;
 	posterImage: string;
 	runTime: number | null;
 	genres: string[];
@@ -19,5 +17,4 @@ export interface TrimmedMovie {
 	rating: string | null;
 	descriptionShort: string | null;
 	trailerUrl: string | null;
-	trailerKeyframe: string | null;
 }

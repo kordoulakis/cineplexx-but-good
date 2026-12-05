@@ -1,42 +1,66 @@
 /**
- * Serialize / deserialize the homepage filter state to and from URL query
+ * Serialize / deserialize the home page filter state to and from URL query
  * params, so a filtered view is shareable, bookmarkable, and survives reload.
  *
  * Only non-default values are written, keeping URLs short. Param names:
- *   date    YYYY-MM-DD
- *   cinemas comma-separated cinema keys
- *   techs   comma-separated tech tags
+ *   date    YYYY-MM-DD (today is the default)
+ *   cinemas comma-separated cinema keys (all is the default)
+ *   techs   comma-separated canonical techs (see TECHS)
  *   ov      "0" when the (default-on) OV filter is turned off
  *   q       search query
- *   view    "now" for the "Now & Soon" view
+ *   view    "movies" (merged list) or "now" ("Now & soon"); by cinema is the default
+ *   sort    "title"; next showtime is the default
  */
-import { cinemas } from '$lib/data/cinemas';
 import type { FilterState } from '$lib/models/filter/FilterState';
+import type { Tech } from '$lib/models/movie/SessionTags';
+import { allCinemaKeys } from '$lib/data/cinemas';
+import { daysBetween, isValidDate, MAX_DAYS_AHEAD, viennaToday } from './dates';
+import { TECH_ALIASES, TECHS } from './sessionTags';
 
-export const AVAILABLE_TECHS = ['IMAX', '4DX', '3D', '2D', 'ATMOS', 'VIP', 'DBOX'];
+export const DEFAULT_FILTERS: Omit<FilterState, 'date' | 'cinemas'> = {
+	techs: [],
+	showOnlyOv: true,
+	query: '',
+	view: 'cinema',
+	sort: 'time'
+};
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const allCinemaKeys = cinemas.map((c) => c.key);
+function parseTech(value: string): Tech | null {
+	const upper = value.trim().toUpperCase();
+	if (TECH_ALIASES[upper]) return TECH_ALIASES[upper];
+	return (TECHS as readonly string[]).includes(upper) ? (upper as Tech) : null;
+}
+
+/** A date param is usable if it's a real date between today and the furthest bookable day. */
+export function isSelectableDate(date: string | null, today: string): date is string {
+	if (!isValidDate(date)) return false;
+	const offset = daysBetween(today, date);
+	return offset >= 0 && offset <= MAX_DAYS_AHEAD;
+}
 
 /** Parse whatever filter params are present in the URL. Absent/invalid keys are omitted. */
-export function parseFilters(searchParams: URLSearchParams): Partial<FilterState> {
+export function parseFilters(searchParams: URLSearchParams, today: string): Partial<FilterState> {
 	const out: Partial<FilterState> = {};
 
 	const date = searchParams.get('date');
-	if (date && DATE_RE.test(date)) out.date = date;
+	if (isSelectableDate(date, today)) out.date = date;
 
 	const cinemasParam = searchParams.get('cinemas');
 	if (cinemasParam) {
-		const keys = cinemasParam.split(',').filter((k) => allCinemaKeys.includes(k));
+		const keys = [...new Set(cinemasParam.split(','))].filter((k) => allCinemaKeys.includes(k));
 		if (keys.length > 0) out.cinemas = keys;
 	}
 
 	const techsParam = searchParams.get('techs');
 	if (techsParam) {
-		const techs = techsParam
-			.split(',')
-			.map((t) => t.toUpperCase())
-			.filter((t) => AVAILABLE_TECHS.includes(t));
+		const techs = [
+			...new Set(
+				techsParam
+					.split(',')
+					.map(parseTech)
+					.filter((t): t is Tech => t !== null)
+			)
+		];
 		if (techs.length > 0) out.techs = techs;
 	}
 
@@ -47,15 +71,15 @@ export function parseFilters(searchParams: URLSearchParams): Partial<FilterState
 	const q = searchParams.get('q');
 	if (q) out.query = q;
 
-	if (searchParams.get('view') === 'now') out.view = 'now';
+	const view = searchParams.get('view');
+	if (view === 'now' || view === 'movies') out.view = view;
+
+	if (searchParams.get('sort') === 'title') out.sort = 'title';
 
 	return out;
 }
 
-/**
- * Build a URLSearchParams holding only the filter values that differ from the
- * defaults (OV on, all cinemas, no techs, no search, schedule view, today).
- */
+/** URLSearchParams holding only the filter values that differ from the defaults. */
 export function buildFilterParams(state: FilterState, today: string): URLSearchParams {
 	const params = new URLSearchParams();
 
@@ -72,7 +96,29 @@ export function buildFilterParams(state: FilterState, today: string): URLSearchP
 	const q = state.query.trim();
 	if (q) params.set('q', q);
 
-	if (state.view === 'now') params.set('view', 'now');
+	if (state.view !== 'cinema') params.set('view', state.view);
+
+	if (state.sort !== 'time') params.set('sort', state.sort);
 
 	return params;
+}
+
+/**
+ * Query params for the movie/cinema detail pages: `date` (omitted for today) and
+ * `ov` (omitted when equal to the page's default).
+ */
+export function buildDetailParams(
+	state: { date: string; showOnlyOv: boolean },
+	today: string,
+	defaultShowOnlyOv: boolean
+): URLSearchParams {
+	const params = new URLSearchParams();
+	if (state.date !== today) params.set('date', state.date);
+	if (state.showOnlyOv !== defaultShowOnlyOv) params.set('ov', state.showOnlyOv ? '1' : '0');
+	return params;
+}
+
+/** Link to a page for a given date; today is the default, so it's left out of the URL. */
+export function hrefWithDate(path: string, date: string | undefined): string {
+	return date && date !== viennaToday() ? `${path}?date=${date}` : path;
 }

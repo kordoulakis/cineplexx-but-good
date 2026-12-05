@@ -36,8 +36,10 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		rules: {
+			// The app is served from the domain root (no `paths.base`), so wrapping every
+			// internal href / goto() in resolve() adds noise without changing any URL.
+			'svelte/no-navigation-without-resolve': 'off'
+		}
 	}
 );

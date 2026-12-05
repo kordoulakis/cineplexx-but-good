@@ -1,20 +1,8 @@
 <script lang="ts">
-	import { cinemaLocations } from '$lib/data/cinemaLocations';
-	import type { CinemaLocation } from '$lib/models/cinema/CinemaLocation';
 	import CinemaCard from '$lib/components/CinemaCard.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import ThemeSwitcher from '$lib/components/ThemeSwitcher.svelte';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-
-	const cinemaStats = (cinema: CinemaLocation) => {
-		const screens = cinema.total_screens ?? cinema.screens.length;
-		const seats = cinema.screens.reduce((sum, s) => sum + s.seats, 0);
-		const biggestScreen = cinema.screens.reduce<number | null>(
-			(max, s) => (s.screen_m2 != null && (max == null || s.screen_m2 > max) ? s.screen_m2 : max),
-			null
-		);
-		return { screens, seats, biggestScreen };
-	};
+	import PageMeta from '$lib/components/PageMeta.svelte';
+	import { cinemaLocations, cinemas } from '$lib/data/cinemas';
+	import { cinemaStats } from '$lib/utils/cinemaStats';
 
 	type SortKey = 'screen' | 'seats' | 'screens' | 'name';
 	const sortOptions: { value: SortKey; label: string }[] = [
@@ -25,93 +13,78 @@
 	];
 	let sortBy = $state<SortKey>('screen');
 
+	// Unknown values (no screen data) always sort last.
+	const desc = (a: number | null, b: number | null) => (b ?? -1) - (a ?? -1);
+
 	const sortedCinemas = $derived(
 		[...cinemaLocations].sort((a, b) => {
 			const sa = cinemaStats(a);
 			const sb = cinemaStats(b);
 			switch (sortBy) {
 				case 'seats':
-					return sb.seats - sa.seats;
+					return desc(sa.seats, sb.seats);
 				case 'screens':
-					return sb.screens - sa.screens;
+					return desc(sa.screens, sb.screens);
 				case 'name':
 					return a.name.localeCompare(b.name);
 				case 'screen':
 				default:
-					// Descending by biggest screen; cinemas without a known size go last.
-					return (sb.biggestScreen ?? -1) - (sa.biggestScreen ?? -1);
+					return desc(sa.biggestScreen, sb.biggestScreen);
 			}
 		})
 	);
 
-	// Track which cinemas are expanded; default to all collapsed for a clean overview.
+	const trackedNames = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(
+		cinemas.map((c) => c.name)
+	);
+
+	// All halls lists start collapsed for a clean overview.
 	let expanded = $state<Record<string, boolean>>({});
-	const toggle = (slug: string) => (expanded[slug] = !expanded[slug]);
 </script>
 
-<svelte:head>
-	<title>Cinemas · Cineplexx but good</title>
-	<meta
-		name="description"
-		content="All Cineplexx cinemas in Vienna with screens, seats and screen technology."
-	/>
-</svelte:head>
+<PageMeta
+	title="Cinemas"
+	description="Cinemas in and around Vienna compared: screens, seats, screen sizes and projection/sound technology."
+/>
 
-<div class="flex w-full flex-1 flex-col items-center">
-	<div class="flex w-full max-w-7xl flex-col items-center px-4 py-8">
-		<header
-			class="mb-12 flex w-full flex-col items-center justify-between gap-6 border-b-4 border-primary pb-4 md:flex-row md:items-end md:gap-0"
-		>
-			<div class="flex flex-col items-center gap-2 md:items-start">
-				<Button
-					href="/"
-					variant="ghost"
-					size="sm"
-					class="-ml-2 gap-1.5 self-center text-muted-foreground hover:text-primary md:self-start"
-				>
-					<ArrowLeftIcon class="h-4 w-4" />
-					Back to showtimes
-				</Button>
-				<div class="flex flex-col items-center gap-2 align-bottom md:flex-row md:items-end">
-					<h1
-						class="text-center text-5xl leading-none font-black tracking-tighter uppercase sm:text-6xl md:text-left"
-					>
-						Cinemas
-					</h1>
-					<p class="text-sm font-light text-cineplexx uppercase sm:text-base">in Vienna</p>
-				</div>
-			</div>
+<div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8">
+	<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+		<div class="flex flex-col gap-1">
+			<h1 class="text-4xl leading-none font-black tracking-tighter uppercase sm:text-5xl">
+				Cinemas
+			</h1>
+			<p class="text-sm text-muted-foreground">
+				In and around Vienna. Showtimes are tracked for {trackedNames}.
+			</p>
+		</div>
 
-			<ThemeSwitcher />
-		</header>
-
-		<div class="mb-6 flex w-full items-center justify-end gap-2">
+		<div class="flex items-center gap-2">
 			<label
 				for="sort-cinemas"
-				class="text-sm font-semibold tracking-wider text-muted-foreground uppercase"
+				class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
 			>
 				Order by
 			</label>
 			<select
 				id="sort-cinemas"
 				bind:value={sortBy}
-				class="rounded-full border border-muted-foreground/30 bg-background py-2 pr-8 pl-4 text-sm font-semibold transition-all focus:ring-2 focus:ring-primary/50 focus:outline-none"
+				class="h-9 rounded-full border border-border bg-background py-0 pr-8 pl-4 text-sm font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none"
 			>
 				{#each sortOptions as option (option.value)}
 					<option value={option.value}>{option.label}</option>
 				{/each}
 			</select>
 		</div>
+	</div>
 
-		<main class="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-2">
-			{#each sortedCinemas as cinema (cinema.slug)}
-				<CinemaCard
-					{cinema}
-					titleOpensModal={true}
-					expanded={expanded[cinema.slug]}
-					onToggle={() => toggle(cinema.slug)}
-				/>
-			{/each}
-		</main>
+	<div class="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-2">
+		{#each sortedCinemas as cinema (cinema.slug)}
+			<CinemaCard
+				{cinema}
+				linkTitle
+				expanded={!!expanded[cinema.slug]}
+				onToggle={() => (expanded[cinema.slug] = !expanded[cinema.slug])}
+			/>
+		{/each}
 	</div>
 </div>

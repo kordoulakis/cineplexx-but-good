@@ -19,29 +19,38 @@ No test framework is configured (no vitest/jest/playwright, no `*.test.ts` files
 
 ## Structure
 
-- `src/routes/` — pages (`+page.svelte` home schedule, `cinemas/`, `cinemas/[slug]/`, `movies/`, `movies/[id]/`) plus the one API route `api/movies/+server.ts`.
+- `src/routes/` — pages: `+page.svelte` (home schedule with three views: by cinema, by movie, now & soon), `cinemas/`, `cinemas/[slug]/` (location + showtimes), `movies/[id]/` (film detail). `movies/+server.ts` only 308-redirects the old `/movies` page to `/?view=movies`. The one API route is `api/movies/+server.ts`.
 - `src/lib/components/` — feature components; `src/lib/components/ui/` — shadcn-svelte primitives, each with an `index.ts` barrel (regenerate via `components.json` config, don't hand-edit primitives if avoidable).
 - `src/lib/models/` — shared interfaces/types, one per file, grouped by domain (`movie/`, `cinema/`, `filter/`, `api/`); `index.ts` barrel re-exports all of them.
-- `src/lib/utils/` — `filters.ts`, `sessions.ts`, `slug.ts`, `urlState.ts`. Small, single-purpose, JSDoc'd where reused across components.
-- `src/lib/data/cinemas.ts` — the `cinemas` list (the four Vienna locations with showtime data).
-- `src/lib/data/cinemaLocations.ts` — static location data (screens/seats) for all cinemas, including ones without showtimes.
+- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
+- `src/lib/state/` — rune-based client state (`*.svelte.ts`): `schedule.svelte.ts` (per-date cache + `ScheduleResource`), `homeFilters.svelte.ts`, `detailParams.svelte.ts`, `urlSync.svelte.ts`, `clock.svelte.ts`, `navigation.svelte.ts`, `cinemaPreference.ts`.
+- `src/lib/server/cineplexx.ts` — upstream fetch + mapping (server only).
+- `src/lib/data/cinemas.ts` — single source of cinema data: `cinemaLocations` (all Vienna Cineplexx sites, screens/seats) and, derived from it, `cinemas` (the four with showtimes, in `SCHEDULE_ORDER`) plus lookup helpers.
+
+## Dates
+
+All "today"/day logic is pinned to Europe/Vienna via `src/lib/utils/dates.ts` (never `toISOString()` or the device timezone). Dates travel as `YYYY-MM-DD` strings; arithmetic uses `@internationalized/date`. `MAX_DAYS_AHEAD` (90) bounds both the UI and the API.
 
 ## Cineplexx API integration
 
-`src/routes/api/movies/+server.ts` calls `https://app.cineplexx.at/api/v1/cinemasweb/{cinemaId}/movies?date=YYYY-MM-DD` per cinema in parallel (`Promise.all`), wrapped in `fetchWithTimeout`/`retryFetch` (2 retries, 8s timeout, exponential backoff). Raw `RawMovie[]` maps to `TrimmedMovie[]` via `mapToTrimmedMovies`, which also computes `isOv`/`isImax` flags. Response is cached with `Cache-Control: public, max-age=3600`.
+`src/routes/api/movies/+server.ts` validates `?date=` (real date, yesterday…today+90, else 400) and calls `fetchCinemaMovies` (`src/lib/server/cineplexx.ts`) for every cinema in parallel. Upstream is `https://app.cineplexx.at/api/v1/cinemasweb/{cinemaId}/movies?date=YYYY-MM-DD` (cinema IDs and URL slugs: `https://app.cineplexx.at/api/v1/cinemas`; Apollo 1001, Donau Zentrum 1003, Millennium City 1004, Westfield SCS 1010), with an 8s timeout and 2 retries (exponential backoff, only on network errors/429/5xx), edge-cached via `cf.cacheTtl`. Each cinema yields `{ ok, data | error }`, so one failing cinema doesn't break the rest. Caching: 5 min for today, 30 min for future days, plus a small per-isolate memory cache; responses with any failed cinema are `no-store` and never cached.
 
-## OV/OMU/IMAX detection
+The client (`schedule.svelte.ts`) caches per date with in-flight dedupe and stale-while-revalidate; partially failed days are kept but always refetched.
 
-Lives in `mapToTrimmedMovies` (`src/routes/api/movies/+server.ts`, ~lines 9-47):
-- Session `isOv`: technology tag matches "OV"/"OMU" (case-insensitive), or `screenName` includes "ov"/"omu"/"englisch".
-- Movie `isOv`: any session is OV, or title/`titleOriginalCalculated` contains "(OV)"/" OV"/"(OMU)"/" OMU".
-- `isImax`: any session's technologies include exact "IMAX", or `screenName` includes "IMAX".
+## Session tags (OV/OmU, formats, language, availability)
 
-This is string/substring matching against whatever Cineplexx's screen names happen to contain — it's inherently fragile if they rename a screen. Related logic is reused in `src/lib/utils/sessions.ts` (`getCleanTech`, `TECH_TARGETS`) and `src/lib/utils/filters.ts` (`sessionMatchesFilters`). If you touch one, check the other two for consistency.
+All interpretation of raw Cineplexx tags lives in `src/lib/utils/sessionTags.ts` and runs once, server-side, in `mapSession`. The client only reads the normalised fields on `TrimmedSession` (`techs`, `ovType`, `isOv`, `language`, `availability`, `isPurchasable`):
+
+- `detectOv`: `OmeU` (English subtitles), then `OmU`, then OV tags (live data: `"OV (Englisch)"`, `"OmU"`, `"OmeU"`), matched on word boundaries; falls back to the screen name (`ov`/`omu`/`englisch` as whole words).
+- `normalizeTechs`: canonical `Tech` list (`IMAX`, `DOLBY CINEMA`, `4D`, `3D`, `ATMOS`, `SUITE`, `2D`) from tags (`"DOLBY ATMOS"`, `"MX4D"`) and concept attributes (`"Suite"`); hall types (IMAX, Dolby Cinema, Suite) also from the screen name.
+- `availabilityFromStatus`: green/yellow → `open` (their difference doesn't track occupancy, so it isn't shown), red/grey → `closed` (seen on every session in the minutes around its start).
+- Movie `isOv`: any session is OV, or `titleIndicatesOv` on the title/original title.
+
+This is still matching against whatever Cineplexx happens to send; if they rename tags or screens, fix it in `sessionTags.ts` only. `filters.ts` (`sessionMatchesFilters`) consumes the normalised fields.
 
 ## State
 
-Svelte 5 runes (`$state`/`$derived`/`$effect`) directly in components — no store library. Filter/date/view state is URL-driven via `src/lib/utils/urlState.ts` (`parseFilters`/`buildFilterParams`) so filters stay shareable/bookmarkable; keep new filter state flowing through there rather than adding local-only state.
+Svelte 5 runes only — no store library. Long-lived state lives in classes with `$state`/`$derived` fields under `src/lib/state/`. Filter/date/view/sort state is URL-driven: `urlState.ts` (`parseFilters`/`buildFilterParams`/`buildDetailParams`) plus `syncWithUrl` (debounced `replaceState`, URL wins on navigation), so filters stay shareable/bookmarkable. Keep new filter state flowing through there rather than adding local-only state. The cinema selection is also remembered in localStorage, but only when the user changes it (a shared link never overwrites it).
 
 ## Conventions
 

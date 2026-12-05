@@ -4,7 +4,6 @@
 @import '@fontsource-variable/inter';
 
 @plugin '@tailwindcss/forms';
-@plugin '@tailwindcss/typography';
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -40,6 +39,9 @@
 	--sidebar-accent-foreground: oklch(0.205 0 0);
 	--sidebar-border: oklch(0.922 0 0);
 	--sidebar-ring: oklch(0.708 0 0);
+	/* OV accent: white text on it meets WCAG AA (≈5.5:1), as does the green as text on white. */
+	--ov: oklch(0.52 0.13 163);
+	--ov-foreground: oklch(0.985 0 0);
 }
 
 .dark {
@@ -74,6 +76,9 @@
 	--sidebar-accent-foreground: oklch(0.985 0 0);
 	--sidebar-border: oklch(1 0 0 / 10%);
 	--sidebar-ring: oklch(0.556 0 0);
+	/* Lighter green with dark text in dark mode, readable both as a badge and as text. */
+	--ov: oklch(0.74 0.15 163);
+	--ov-foreground: oklch(0.145 0 0);
 }
 
 @theme inline {
@@ -113,8 +118,8 @@
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-cineplexx: #df1b12;
-	--color-ov: oklch(0.596 0.145 163.225);
-	--color-ov-foreground: oklch(0.985 0 0);
+	--color-ov: var(--ov);
+	--color-ov-foreground: var(--ov-foreground);
 	--font-sans: 'Inter Variable', sans-serif;
 	--radius-2xl: calc(var(--radius) * 1.8);
 	--radius-3xl: calc(var(--radius) * 2.2);
@@ -142,5 +147,13 @@
 	select:not(:disabled),
 	summary {
 		cursor: pointer;
+	}
+}
+
+/* Horizontally scrollable rows (date strip) without a visible scrollbar. */
+@utility no-scrollbar {
+	scrollbar-width: none;
+	&::-webkit-scrollbar {
+		display: none;
 	}
 }
