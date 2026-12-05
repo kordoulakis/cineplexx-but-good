@@ -9,10 +9,13 @@ Vienna's official Cineplexx site makes it way too hard to answer a simple questi
 Pulls live showtimes from Cineplexx's own API for four Vienna cinemas and puts them all in one place:
 
 - **Multi-cinema schedule.** Donauzentrum, Apollo, Millennium City, and Westfield SCS, all in one list, filter by cinema if you only care about one
-- **OV / OMU detection.** I flag original-version and OMU screenings automatically, no more decoding weird screen names
-- **IMAX detection.** Spot IMAX showings without digging
-- **Date picker.** Jump to any day
-- **Search.** Find a movie by title
+- **Three views.** By cinema, by movie (one card per film across all cinemas), or "Now & soon" for everything starting in the next few hours
+- **OV / OmU detection.** I flag original-version and OmU screenings (and the spoken language) automatically, no more decoding weird screen names
+- **Format filters.** IMAX, 3D, Dolby Atmos and friends, only shown when that day actually has them
+- **Seat availability.** See at a glance if a showing is filling up or sold out, and jump straight to buying tickets
+- **Date strip.** Flip through the next days in one tap, or pick any date from the calendar; film pages mark which days have screenings
+- **Search.** Find a movie by title (accents optional)
+- **Cinema pages.** Screens, seats and the day's showtimes for each location
 - **Shareable URLs.** Your filters, date, and view get saved in the URL, so a link is an actual link, not just "go set it up yourself"
 - **Light/dark theme.** Because obviously
 
@@ -39,7 +42,7 @@ Then open whatever URL shows up in your terminal.
 ```sh
 pnpm build      # production build
 pnpm preview    # build, then preview via wrangler dev
-pnpm check      # type-check with svelte-check
+pnpm check      # wrangler types + svelte-check
 pnpm lint       # prettier + eslint
 pnpm format     # prettier --write
 pnpm deploy     # build and deploy to Cloudflare Workers

@@ -65,7 +65,7 @@
 			</a>
 		</div>
 
-		<p class="text-[11px] text-muted-foreground/50">
+		<p class="text-xs text-muted-foreground">
 			© {year} Ilias Kordoulas · Not affiliated with Cineplexx Kinobetriebe GmbH.
 		</p>
 	</div>

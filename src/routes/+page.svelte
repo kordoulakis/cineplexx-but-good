@@ -1,58 +1,195 @@
 <script lang="ts">
-	import ThemeSwitcher from '$lib/components/ThemeSwitcher.svelte';
-	import CinemasAndMovies from '$lib/components/CinemasAndMovies.svelte';
-	import DateSelector from '$lib/components/DateSelector.svelte';
+	import DateStrip from '$lib/components/DateStrip.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
+	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
+	import FilterControls from '$lib/components/FilterControls.svelte';
+	import MovieCard from '$lib/components/MovieCard.svelte';
+	import MovieGridSkeleton from '$lib/components/MovieGridSkeleton.svelte';
+	import NextDateButton from '$lib/components/NextDateButton.svelte';
+	import NowAndSoon from '$lib/components/NowAndSoon.svelte';
+	import PageMeta from '$lib/components/PageMeta.svelte';
+	import ScheduleByCinema from '$lib/components/ScheduleByCinema.svelte';
+	import ViewSwitch from '$lib/components/ViewSwitch.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import ClapperboardIcon from '@lucide/svelte/icons/clapperboard';
-	import FilmIcon from '@lucide/svelte/icons/film';
-	import { page } from '$app/state';
-	import { parseFilters } from '$lib/utils/urlState';
-	import type { ViewMode } from '$lib/models/filter/ViewMode';
+	import { now } from '$lib/state/clock.svelte';
+	import { HomeFilters } from '$lib/state/homeFilters.svelte';
+	import { ScheduleResource } from '$lib/state/schedule.svelte';
+	import { formatDateLabel } from '$lib/utils/dates';
+	import {
+		availableTechs,
+		countShowtimes,
+		filterByCinema,
+		filterByMovie,
+		hasMatches,
+		nowItems,
+		sortMovies
+	} from '$lib/utils/schedule';
 
-	const today = new Date().toISOString().split('T')[0];
-	const initialFilters = parseFilters(page.url.searchParams);
-	let selectedDate = $state(initialFilters.date ?? today);
-	let viewMode = $state<ViewMode>(initialFilters.view ?? 'schedule');
+	const filters = new HomeFilters();
+	const schedule = new ScheduleResource(() => filters.activeDate);
+
+	const nowMs = $derived(now());
+	const data = $derived(schedule.data ?? {});
+	const scheduleFilters = $derived(filters.scheduleFilters);
+
+	const sections = $derived(
+		filters.view === 'cinema'
+			? filterByCinema(data, scheduleFilters).map((section) => ({
+					...section,
+					movies: sortMovies(section.movies, filters.sort, nowMs)
+				}))
+			: []
+	);
+	const mergedMovies = $derived(
+		filters.view === 'movies'
+			? sortMovies(filterByMovie(data, scheduleFilters), filters.sort, nowMs)
+			: []
+	);
+	const upcoming = $derived(filters.view === 'now' ? nowItems(data, scheduleFilters, nowMs) : []);
+
+	const visibleMovies = $derived(
+		filters.view === 'cinema' ? sections.flatMap((s) => s.movies) : mergedMovies
+	);
+	const filmCount = $derived(new Set(visibleMovies.map((m) => m.slug)).size);
+	const showtimeCount = $derived(
+		filters.view === 'now' ? upcoming.length : countShowtimes(visibleMovies)
+	);
+	const anyMatches = $derived(showtimeCount > 0);
+	const techOptions = $derived(availableTechs(data, filters.cinemas));
+	const dateLabel = $derived(formatDateLabel(filters.date, filters.today));
+	// "today" / "tomorrow" / "on Sat 6 Dec", for use inside a sentence.
+	const datePhrase = $derived(
+		dateLabel === 'Today' || dateLabel === 'Tomorrow' ? dateLabel.toLowerCase() : `on ${dateLabel}`
+	);
+	const failedCinemas = $derived(filters.cinemas.filter((key) => data[key] && !data[key].ok));
+	const allSelectedFailed = $derived(
+		!!schedule.data && failedCinemas.length === filters.cinemas.length
+	);
 </script>
 
-<div class="flex w-full flex-1 flex-col items-center">
-	<div class="flex w-full max-w-7xl flex-col items-center px-4 py-8">
-		<header
-			class="mb-12 flex w-full flex-col items-center justify-between gap-6 border-b-4 border-primary pb-4 md:flex-row md:items-end md:gap-0"
-		>
-			<a
-				href="/"
-				aria-label="Cineplexx but good — home"
-				class="flex flex-col items-center gap-2 align-bottom transition-opacity hover:opacity-80 md:flex-row md:items-end"
-			>
-				<h1
-					class="text-center text-5xl leading-none font-black tracking-tighter uppercase sm:text-6xl md:text-left"
-				>
-					Cineplexx
-				</h1>
-				<p class="text-sm font-light text-cineplexx uppercase sm:text-base">but good</p>
-			</a>
+<PageMeta
+	description="Every Cineplexx showtime in Vienna on one page, with original-version (OV/OmU) and IMAX screenings flagged up front."
+/>
 
-			<div class="flex items-center gap-3">
-				<Button href="/movies" variant="outline" size="sm" class="gap-2 border-input shadow-sm">
-					<FilmIcon class="h-4 w-4 text-cineplexx" />
-					<span class="font-bold">All movies</span>
-				</Button>
-				<Button href="/cinemas" variant="outline" size="sm" class="gap-2 border-input shadow-sm">
-					<ClapperboardIcon class="h-4 w-4 text-cineplexx" />
-					<span class="font-bold">Cinemas</span>
-				</Button>
-				<ThemeSwitcher />
-			</div>
-		</header>
+<h1 class="sr-only">Cineplexx showtimes in Vienna</h1>
 
-		<main class="flex w-full flex-col items-center">
-			{#if viewMode !== 'now'}
-				<div class="mt-4 flex w-full justify-center">
-					<DateSelector bind:value={selectedDate} />
-				</div>
-			{/if}
-			<CinemasAndMovies bind:selectedDate bind:viewMode />
-		</main>
+{#if filters.view !== 'now'}
+	<div
+		class="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75"
+	>
+		<div class="mx-auto w-full max-w-7xl px-4 py-2">
+			<DateStrip bind:value={filters.date} today={filters.today} label="Showtime date" />
+		</div>
 	</div>
+{/if}
+
+<div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
+	<div class="flex flex-col items-center gap-5">
+		<ViewSwitch bind:value={filters.view} />
+		<FilterControls {filters} availableTechs={techOptions} />
+	</div>
+
+	{#if schedule.error || allSelectedFailed}
+		<ErrorBanner
+			title="Couldn’t load showtimes"
+			message={schedule.error ?? 'Cineplexx didn’t respond. Please try again in a moment.'}
+			onRetry={() => schedule.reload()}
+			retrying={schedule.loading}
+		/>
+	{:else if !schedule.data}
+		<MovieGridSkeleton heading={filters.view === 'cinema'} />
+	{:else}
+		<div
+			class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 text-sm"
+		>
+			<p class="text-muted-foreground" aria-live="polite">
+				{#if filters.view === 'now'}
+					<span class="font-semibold text-foreground">{showtimeCount}</span>
+					{showtimeCount === 1 ? 'showtime' : 'showtimes'} in the next 6 hours
+				{:else}
+					<span class="font-semibold text-foreground">{dateLabel}</span> ·
+					{filmCount}
+					{filmCount === 1 ? 'film' : 'films'} · {showtimeCount}
+					{showtimeCount === 1 ? 'showtime' : 'showtimes'}
+				{/if}
+			</p>
+			<div class="flex items-center gap-3">
+				{#if filters.hasActiveFilters}
+					<button
+						type="button"
+						onclick={() => filters.clearFilters()}
+						class="text-xs font-semibold text-muted-foreground underline underline-offset-4 hover:text-primary"
+					>
+						Clear filters
+					</button>
+				{/if}
+				{#if filters.view !== 'now'}
+					<label for="sort-movies" class="sr-only">Sort movies</label>
+					<select
+						id="sort-movies"
+						bind:value={filters.sort}
+						class="h-8 rounded-full border border-border bg-background py-0 pr-8 pl-3 text-xs font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none"
+					>
+						<option value="time">Next showtime</option>
+						<option value="title">Title (A–Z)</option>
+					</select>
+				{/if}
+			</div>
+		</div>
+
+		{#if filters.view !== 'cinema' && failedCinemas.length > 0}
+			<ErrorBanner
+				compact
+				title="Some cinemas couldn’t be loaded, so this list may be incomplete."
+				onRetry={() => schedule.reload()}
+				retrying={schedule.loading}
+			/>
+		{/if}
+
+		{#if filters.view === 'cinema' && sections.some((s) => !s.result.ok || s.movies.length > 0)}
+			<ScheduleByCinema
+				{sections}
+				date={filters.date}
+				onRetry={() => schedule.reload()}
+				retrying={schedule.loading}
+			/>
+		{:else if filters.view === 'movies' && anyMatches}
+			<div class="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+				{#each mergedMovies as movie (movie.slug)}
+					<MovieCard {movie} sessions={movie.filteredSessions} date={filters.date} groupByCinema />
+				{/each}
+			</div>
+		{:else if filters.view === 'now' && anyMatches}
+			<NowAndSoon items={upcoming} {nowMs} />
+		{/if}
+
+		{#if !anyMatches}
+			{#if filters.view === 'now'}
+				<EmptyState
+					title="Nothing starting in the next 6 hours at your cinemas."
+					description="Check the full schedule for later today and the coming days, or loosen your filters."
+				>
+					<Button onclick={() => (filters.view = 'cinema')}>See the full schedule</Button>
+				</EmptyState>
+			{:else}
+				<EmptyState
+					title="Nothing matches these filters {datePhrase}."
+					description={filters.hasActiveFilters
+						? 'Try another date, or clear some filters.'
+						: undefined}
+				>
+					{#key filters.signature}
+						<NextDateButton
+							from={filters.date}
+							matches={(s) => hasMatches(s, scheduleFilters)}
+							onFound={(date) => (filters.date = date)}
+						/>
+					{/key}
+					{#if filters.hasActiveFilters}
+						<Button variant="outline" onclick={() => filters.clearFilters()}>Clear filters</Button>
+					{/if}
+				</EmptyState>
+			{/if}
+		{/if}
+	{/if}
 </div>

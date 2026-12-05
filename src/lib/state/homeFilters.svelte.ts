@@ -1,0 +1,128 @@
+import { untrack } from 'svelte';
+import { page } from '$app/state';
+import type { FilterState } from '$lib/models/filter/FilterState';
+import type { SortMode, ViewMode } from '$lib/models/filter/ViewMode';
+import type { Tech } from '$lib/models/movie/SessionTags';
+import { allCinemaKeys } from '$lib/data/cinemas';
+import { viennaToday } from '$lib/utils/dates';
+import type { ScheduleFilters } from '$lib/utils/schedule';
+import { buildFilterParams, DEFAULT_FILTERS, parseFilters } from '$lib/utils/urlState';
+import { loadCinemaPreference, saveCinemaPreference } from './cinemaPreference';
+import { now } from './clock.svelte';
+import { syncWithUrl } from './urlSync.svelte';
+
+/**
+ * The home page's filter/date/view state. The URL is the source of truth: it
+ * seeds the state, every change is mirrored back into it (only non-defaults),
+ * and same-route navigations re-apply it. Create during component init.
+ */
+export class HomeFilters {
+	/** Today in Vienna; advances at midnight while the page is open. */
+	today = $derived(viennaToday(now()));
+
+	date = $state('');
+	cinemas = $state<string[]>([]);
+	techs = $state<Tech[]>([]);
+	showOnlyOv = $state(DEFAULT_FILTERS.showOnlyOv);
+	query = $state('');
+	view = $state<ViewMode>(DEFAULT_FILTERS.view);
+	sort = $state<SortMode>(DEFAULT_FILTERS.sort);
+
+	constructor() {
+		untrack(() => this.#apply(page.url.searchParams));
+		syncWithUrl({
+			toParams: () => buildFilterParams(this.state, this.today),
+			fromParams: (params) => this.#apply(params),
+			debounceMs: 250
+		});
+	}
+
+	#apply(params: URLSearchParams) {
+		const today = viennaToday();
+		const parsed = parseFilters(params, today);
+		this.date = parsed.date ?? today;
+		this.cinemas = parsed.cinemas ?? loadCinemaPreference() ?? [...allCinemaKeys];
+		this.techs = parsed.techs ?? [];
+		this.showOnlyOv = parsed.showOnlyOv ?? DEFAULT_FILTERS.showOnlyOv;
+		this.query = parsed.query ?? '';
+		this.view = parsed.view ?? DEFAULT_FILTERS.view;
+		this.sort = parsed.sort ?? DEFAULT_FILTERS.sort;
+	}
+
+	get state(): FilterState {
+		return {
+			date: this.date,
+			cinemas: this.cinemas,
+			techs: this.techs,
+			showOnlyOv: this.showOnlyOv,
+			query: this.query,
+			view: this.view,
+			sort: this.sort
+		};
+	}
+
+	/** The date whose schedule is shown: "Now & soon" always looks at today. */
+	get activeDate(): string {
+		return this.view === 'now' ? this.today : this.date;
+	}
+
+	get scheduleFilters(): ScheduleFilters {
+		return {
+			cinemas: this.cinemas,
+			showOnlyOv: this.showOnlyOv,
+			selectedTechs: this.techs,
+			query: this.query.trim()
+		};
+	}
+
+	/** Changes a stale "nothing found" result whenever the effective query changes. */
+	get signature(): string {
+		return JSON.stringify([this.activeDate, this.scheduleFilters]);
+	}
+
+	/** Are any of the "clearable" filters (techs, OV, search) away from their defaults? */
+	get hasActiveFilters(): boolean {
+		return (
+			this.techs.length > 0 ||
+			this.showOnlyOv !== DEFAULT_FILTERS.showOnlyOv ||
+			this.query.trim() !== ''
+		);
+	}
+
+	get allCinemasSelected(): boolean {
+		return this.cinemas.length === allCinemaKeys.length;
+	}
+
+	toggleCinema(key: string): void {
+		if (this.cinemas.includes(key)) {
+			if (this.cinemas.length === 1) return; // at least one cinema stays selected
+			this.cinemas = this.cinemas.filter((k) => k !== key);
+		} else {
+			// Keep schedule order regardless of click order.
+			this.cinemas = allCinemaKeys.filter((k) => k === key || this.cinemas.includes(k));
+		}
+		saveCinemaPreference(this.cinemas);
+	}
+
+	selectOnlyCinema(key: string): void {
+		this.cinemas = [key];
+		saveCinemaPreference(this.cinemas);
+	}
+
+	selectAllCinemas(): void {
+		this.cinemas = [...allCinemaKeys];
+		saveCinemaPreference(this.cinemas);
+	}
+
+	toggleTech(tech: Tech): void {
+		this.techs = this.techs.includes(tech)
+			? this.techs.filter((t) => t !== tech)
+			: [...this.techs, tech];
+	}
+
+	clearFilters(): void {
+		this.techs = [];
+		this.showOnlyOv = DEFAULT_FILTERS.showOnlyOv;
+		this.query = '';
+	}
+}

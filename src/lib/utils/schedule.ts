@@ -1,0 +1,134 @@
+/**
+ * Pure view computations over a day's schedule, shared by the home page views
+ * and the detail pages. Keeping them here (not in components) means the
+ * "next available date" search evaluates exactly the same rules as the UI.
+ */
+import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
+import type { FetchResult } from '$lib/models/api/FetchResult';
+import type { NowItem } from '$lib/models/movie/NowItem';
+import type { Tech } from '$lib/models/movie/SessionTags';
+import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
+import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
+import type { SortMode } from '$lib/models/filter/ViewMode';
+import { cinemas } from '$lib/data/cinemas';
+import { showtimeMs } from './dates';
+import { matchesQuery, mergeMoviesBySlug, sessionMatchesFilters } from './filters';
+import { isPastSession, sortByShowtime } from './sessions';
+import { TECHS } from './sessionTags';
+
+export interface ScheduleFilters {
+	cinemas: string[];
+	showOnlyOv: boolean;
+	selectedTechs: Tech[];
+	query: string;
+}
+
+/** A movie plus the sessions that survive the active filters (chronological). */
+export type FilteredMovie = TrimmedMovie & { filteredSessions: TrimmedSession[] };
+
+export interface CinemaSection {
+	cinemaKey: string;
+	result: FetchResult<TrimmedMovie[]>;
+	movies: FilteredMovie[];
+}
+
+function applyFilters(movie: TrimmedMovie, filters: ScheduleFilters): FilteredMovie | null {
+	if (!matchesQuery(movie, filters.query)) return null;
+	const filteredSessions = sortByShowtime(
+		movie.sessions.filter((s) => sessionMatchesFilters(s, filters))
+	);
+	return filteredSessions.length > 0 ? { ...movie, filteredSessions } : null;
+}
+
+/** One section per selected cinema (in schedule order) with its matching movies. */
+export function filterByCinema(sched: CinemaSchedules, filters: ScheduleFilters): CinemaSection[] {
+	return cinemas
+		.filter((c) => filters.cinemas.includes(c.key) && sched[c.key])
+		.map((c) => {
+			const result = sched[c.key];
+			const movies = result.ok
+				? result.data
+						.map((m) => applyFilters(m, filters))
+						.filter((m): m is FilteredMovie => m !== null)
+				: [];
+			return { cinemaKey: c.key, result, movies };
+		});
+}
+
+/** Every matching film across the selected cinemas, merged into one entry per film. */
+export function filterByMovie(sched: CinemaSchedules, filters: ScheduleFilters): FilteredMovie[] {
+	return mergeMoviesBySlug(sched, filters.cinemas)
+		.map((m) => applyFilters(m, filters))
+		.filter((m): m is FilteredMovie => m !== null);
+}
+
+/** Start time of the next session that hasn't passed yet (Infinity if none). */
+function nextUpcoming(movie: FilteredMovie, nowMs: number): number {
+	const next = movie.filteredSessions.find((s) => !isPastSession(s, nowMs));
+	return next ? showtimeMs(next.showtime) : Infinity;
+}
+
+/** Order movies by next upcoming showtime (films with only past showtimes last) or by title. */
+export function sortMovies<T extends FilteredMovie>(
+	movies: T[],
+	mode: SortMode,
+	nowMs: number
+): T[] {
+	const byTitle = (a: T, b: T) => a.title.localeCompare(b.title);
+	if (mode === 'title') return [...movies].sort(byTitle);
+	return [...movies].sort((a, b) => {
+		const diff = nextUpcoming(a, nowMs) - nextUpcoming(b, nowMs);
+		return Number.isNaN(diff) || diff === 0 ? byTitle(a, b) : diff;
+	});
+}
+
+export function countShowtimes(movies: FilteredMovie[]): number {
+	return movies.reduce((sum, m) => sum + m.filteredSessions.length, 0);
+}
+
+/** Does anything on this day match the filters? */
+export function hasMatches(sched: CinemaSchedules, filters: ScheduleFilters): boolean {
+	return filterByCinema(sched, filters).some((s) => s.movies.length > 0);
+}
+
+/** True when every cinema loaded fine but nothing is scheduled (e.g. beyond the published range). */
+export function isEmptySchedule(sched: CinemaSchedules): boolean {
+	const results = Object.values(sched);
+	return results.length > 0 && results.every((r) => r.ok && r.data.length === 0);
+}
+
+/** Technologies that occur at the given cinemas on this day (canonical order). */
+export function availableTechs(sched: CinemaSchedules, cinemaKeys: string[]): Tech[] {
+	const present = new Set<Tech>();
+	for (const key of cinemaKeys) {
+		const result = sched[key];
+		if (!result?.ok) continue;
+		for (const movie of result.data) {
+			for (const session of movie.sessions) session.techs.forEach((t) => present.add(t));
+		}
+	}
+	return TECHS.filter((t) => present.has(t));
+}
+
+export const NOW_WINDOW_AHEAD_MS = 6 * 60 * 60 * 1000; // surface sessions up to 6h out
+export const NOW_WINDOW_BEHIND_MS = 15 * 60 * 1000; // ...plus ones that just started
+
+/** Sessions starting within the "Now & soon" window, chronologically. */
+export function nowItems(
+	sched: CinemaSchedules,
+	filters: ScheduleFilters,
+	nowMs: number
+): NowItem[] {
+	const items: NowItem[] = [];
+	for (const section of filterByCinema(sched, filters)) {
+		for (const movie of section.movies) {
+			for (const session of movie.filteredSessions) {
+				const t = showtimeMs(session.showtime);
+				if (t >= nowMs - NOW_WINDOW_BEHIND_MS && t <= nowMs + NOW_WINDOW_AHEAD_MS) {
+					items.push({ movie, session, t });
+				}
+			}
+		}
+	}
+	return items.sort((a, b) => a.t - b.t);
+}

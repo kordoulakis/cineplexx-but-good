@@ -1,147 +1,105 @@
 <script lang="ts">
+	import type { Tech } from '$lib/models/movie/SessionTags';
+	import type { HomeFilters } from '$lib/state/homeFilters.svelte';
+	import ToggleChip from '$lib/components/ToggleChip.svelte';
 	import { cinemas } from '$lib/data/cinemas';
-	import { Badge } from '$lib/components/ui/badge';
-	import { AVAILABLE_TECHS } from '$lib/utils/urlState';
+	import { TECHS } from '$lib/utils/sessionTags';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import XIcon from '@lucide/svelte/icons/x';
 
-	let {
-		selectedCinemas = $bindable(),
-		selectedTechs = $bindable(),
-		showOnlyOv = $bindable(),
-		searchQuery = $bindable()
-	}: {
-		selectedCinemas: string[];
-		selectedTechs: string[];
-		showOnlyOv: boolean;
-		searchQuery: string;
-	} = $props();
+	let { filters, availableTechs }: { filters: HomeFilters; availableTechs: Tech[] } = $props();
 
-	const availableTechs = AVAILABLE_TECHS;
+	// Only offer formats that actually occur (plus any already selected, so they can be cleared).
+	const techOptions = $derived(
+		TECHS.filter((t) => availableTechs.includes(t) || filters.techs.includes(t))
+	);
 
-	const toggleCinema = (key: string) => {
-		if (selectedCinemas.includes(key)) {
-			if (selectedCinemas.length === 1) return; // keep at least one
-			selectedCinemas = selectedCinemas.filter((k) => k !== key);
-		} else {
-			selectedCinemas = [...selectedCinemas, key];
-		}
-	};
-
-	const toggleTech = (tech: string) => {
-		if (selectedTechs.includes(tech)) {
-			selectedTechs = selectedTechs.filter((t) => t !== tech);
-		} else {
-			selectedTechs = [...selectedTechs, tech];
-		}
-	};
+	let searchInput = $state<HTMLInputElement | null>(null);
 </script>
 
-<!-- Cinema Selector -->
-<div class="flex flex-wrap items-center justify-center gap-2">
-	<span
-		class="mr-2 w-full text-center text-sm font-semibold tracking-wider text-muted-foreground uppercase sm:w-auto"
-		>Cinemas:</span
-	>
-	{#each cinemas as cinema (cinema.key)}
-		<button onclick={() => toggleCinema(cinema.key)} class="transition-all">
-			<Badge
-				variant={selectedCinemas.includes(cinema.key) ? 'default' : 'outline'}
-				class="cursor-pointer px-3 py-1 hover:bg-primary hover:text-primary-foreground {selectedCinemas.includes(
-					cinema.key
-				)
-					? ''
-					: 'border-muted-foreground/30 bg-background text-muted-foreground'}"
+<div class="flex w-full flex-col gap-3">
+	<div class="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+		<div class="relative w-full sm:max-w-md">
+			<label for="movie-search" class="sr-only">Search movies</label>
+			<SearchIcon
+				class="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted-foreground"
+				aria-hidden="true"
+			/>
+			<input
+				bind:this={searchInput}
+				id="movie-search"
+				type="search"
+				bind:value={filters.query}
+				placeholder="Search movies…"
+				autocomplete="off"
+				enterkeyhint="search"
+				class="h-10 w-full rounded-full border border-border bg-background pr-10 pl-10 text-sm transition-shadow placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+			/>
+			{#if filters.query}
+				<button
+					type="button"
+					aria-label="Clear search"
+					onclick={() => {
+						filters.query = '';
+						searchInput?.focus();
+					}}
+					class="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+				>
+					<XIcon class="size-4" aria-hidden="true" />
+				</button>
+			{/if}
+		</div>
+
+		<ToggleChip
+			tone="ov"
+			pressed={filters.showOnlyOv}
+			onclick={() => (filters.showOnlyOv = !filters.showOnlyOv)}
+			title="Only original-language screenings (OV, or OmU with subtitles)"
+			class="self-start sm:self-auto"
+		>
+			OV / OmU only
+		</ToggleChip>
+	</div>
+
+	<div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="cinema-filter-label">
+		<span
+			id="cinema-filter-label"
+			class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+			>Cinemas</span
+		>
+		<ToggleChip pressed={filters.allCinemasSelected} onclick={() => filters.selectAllCinemas()}>
+			All
+		</ToggleChip>
+		{#each cinemas as cinema (cinema.key)}
+			{@const selected = filters.cinemas.includes(cinema.key)}
+			{@const locked = selected && filters.cinemas.length === 1}
+			<ToggleChip
+				pressed={selected && !filters.allCinemasSelected}
+				{locked}
+				title={locked ? 'At least one cinema stays selected' : undefined}
+				onclick={() =>
+					// With "All" active, picking a cinema narrows down to just that one.
+					filters.allCinemasSelected
+						? filters.selectOnlyCinema(cinema.key)
+						: filters.toggleCinema(cinema.key)}
 			>
 				{cinema.name}
-			</Badge>
-		</button>
-	{/each}
-</div>
-
-<!-- Search Bar -->
-<div class="relative w-full max-w-md">
-	<div class="pointer-events-none absolute inset-y-0 left-3 flex items-center">
-		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="18"
-			height="18"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			class="text-muted-foreground"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg
-		>
+			</ToggleChip>
+		{/each}
 	</div>
-	<input
-		type="text"
-		bind:value={searchQuery}
-		placeholder="Search movies..."
-		class="w-full rounded-full border border-muted-foreground/30 bg-background py-2.5 pr-4 pl-10 text-sm transition-all placeholder:text-muted-foreground/60 focus:ring-2 focus:ring-primary/50 focus:outline-none"
-	/>
-	{#if searchQuery}
-		<button
-			aria-label="Clear search"
-			onclick={() => (searchQuery = '')}
-			class="absolute inset-y-0 right-3 flex items-center text-muted-foreground transition-colors hover:text-primary"
-		>
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				width="16"
-				height="16"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg
+
+	{#if techOptions.length > 0}
+		<div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="tech-filter-label">
+			<span
+				id="tech-filter-label"
+				class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+				>Format</span
 			>
-		</button>
-	{/if}
-</div>
-
-<div class="flex flex-wrap items-center justify-center gap-2">
-	<span
-		class="mr-2 w-full text-center text-sm font-semibold tracking-wider text-muted-foreground uppercase sm:w-auto"
-		>Filters:</span
-	>
-
-	<button onclick={() => (showOnlyOv = !showOnlyOv)} class="transition-all">
-		<Badge
-			variant={showOnlyOv ? 'default' : 'outline'}
-			class="cursor-pointer px-3 py-1 hover:bg-ov hover:text-ov-foreground {showOnlyOv
-				? 'border-ov bg-ov text-ov-foreground'
-				: 'border-muted-foreground/30 bg-background text-muted-foreground'}"
-		>
-			OV Only
-		</Badge>
-	</button>
-
-	{#each availableTechs as tech (tech)}
-		<button onclick={() => toggleTech(tech)} class="transition-all">
-			<Badge
-				variant={selectedTechs.includes(tech) ? 'default' : 'outline'}
-				class="cursor-pointer px-3 py-1 hover:bg-primary hover:text-primary-foreground {selectedTechs.includes(
-					tech
-				)
-					? ''
-					: 'border-muted-foreground/30 bg-background text-muted-foreground'}"
-			>
-				{tech}
-			</Badge>
-		</button>
-	{/each}
-
-	{#if selectedTechs.length > 0 || !showOnlyOv || searchQuery}
-		<button
-			onclick={() => {
-				selectedTechs = [];
-				showOnlyOv = true;
-				searchQuery = '';
-			}}
-			class="ml-2 text-xs text-muted-foreground underline underline-offset-4 hover:text-primary"
-		>
-			Clear all
-		</button>
+			{#each techOptions as tech (tech)}
+				<ToggleChip pressed={filters.techs.includes(tech)} onclick={() => filters.toggleTech(tech)}>
+					{tech}
+				</ToggleChip>
+			{/each}
+		</div>
 	{/if}
 </div>
