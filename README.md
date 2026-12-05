@@ -10,9 +10,9 @@ Pulls live showtimes from Cineplexx's own API for four Vienna cinemas and puts t
 
 - **Multi-cinema schedule.** Donauzentrum, Apollo, Millennium City, and Westfield SCS, all in one list, filter by cinema if you only care about one
 - **Three views.** By cinema, by movie (one card per film across all cinemas), or "Now & soon" for everything starting in the next few hours
-- **OV / OmU detection.** I flag original-version and OmU screenings (and the spoken language) automatically, no more decoding weird screen names
-- **Format filters.** IMAX, 3D, Dolby Atmos and friends, only shown when that day actually has them
-- **Seat availability.** See at a glance if a showing is filling up or sold out, and jump straight to buying tickets
+- **OV / OmU detection.** I flag original-version and subtitled screenings (and the spoken language, plus whether the subtitles are English) automatically, no more decoding weird screen names
+- **Format filters.** IMAX, Dolby Cinema, 4D, 3D, Dolby Atmos and Suite halls, only shown when that day actually has them
+- **Ticket links.** Jump straight to buying tickets on cineplexx.at; showings that have started or closed online sales are marked
 - **Date strip.** Flip through the next days in one tap, or pick any date from the calendar; film pages mark which days have screenings
 - **Search.** Find a movie by title (accents optional)
 - **Cinema pages.** Screens, seats and the day's showtimes for each location

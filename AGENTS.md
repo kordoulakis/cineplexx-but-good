@@ -33,7 +33,7 @@ All "today"/day logic is pinned to Europe/Vienna via `src/lib/utils/dates.ts` (n
 
 ## Cineplexx API integration
 
-`src/routes/api/movies/+server.ts` validates `?date=` (real date, yesterday…today+90, else 400) and calls `fetchCinemaMovies` (`src/lib/server/cineplexx.ts`) for every cinema in parallel. Upstream is `https://app.cineplexx.at/api/v1/cinemasweb/{cinemaId}/movies?date=YYYY-MM-DD`, with an 8s timeout and 2 retries (exponential backoff, only on network errors/429/5xx), edge-cached via `cf.cacheTtl`. Each cinema yields `{ ok, data | error }`, so one failing cinema doesn't break the rest. Caching: 5 min for today, 30 min for future days, plus a small per-isolate memory cache; responses with any failed cinema are `no-store` and never cached.
+`src/routes/api/movies/+server.ts` validates `?date=` (real date, yesterday…today+90, else 400) and calls `fetchCinemaMovies` (`src/lib/server/cineplexx.ts`) for every cinema in parallel. Upstream is `https://app.cineplexx.at/api/v1/cinemasweb/{cinemaId}/movies?date=YYYY-MM-DD` (cinema IDs and URL slugs: `https://app.cineplexx.at/api/v1/cinemas`; Apollo 1001, Donau Zentrum 1003, Millennium City 1004, Westfield SCS 1010), with an 8s timeout and 2 retries (exponential backoff, only on network errors/429/5xx), edge-cached via `cf.cacheTtl`. Each cinema yields `{ ok, data | error }`, so one failing cinema doesn't break the rest. Caching: 5 min for today, 30 min for future days, plus a small per-isolate memory cache; responses with any failed cinema are `no-store` and never cached.
 
 The client (`schedule.svelte.ts`) caches per date with in-flight dedupe and stale-while-revalidate; partially failed days are kept but always refetched.
 
@@ -41,8 +41,9 @@ The client (`schedule.svelte.ts`) caches per date with in-flight dedupe and stal
 
 All interpretation of raw Cineplexx tags lives in `src/lib/utils/sessionTags.ts` and runs once, server-side, in `mapSession`. The client only reads the normalised fields on `TrimmedSession` (`techs`, `ovType`, `isOv`, `language`, `availability`, `isPurchasable`):
 
-- `detectOv`: OmU-family tags first, then OV tags, matched on word boundaries; falls back to the screen name (`ov`/`omu`/`englisch` as whole words).
-- `normalizeTechs`: canonical `Tech` list (`IMAX`, `4D`, `3D`, `ATMOS`, `2D`, `VIP`, `D-BOX`) with aliases (`4DX`→`4D` …), IMAX also from the screen name.
+- `detectOv`: `OmeU` (English subtitles), then `OmU`, then OV tags (live data: `"OV (Englisch)"`, `"OmU"`, `"OmeU"`), matched on word boundaries; falls back to the screen name (`ov`/`omu`/`englisch` as whole words).
+- `normalizeTechs`: canonical `Tech` list (`IMAX`, `DOLBY CINEMA`, `4D`, `3D`, `ATMOS`, `SUITE`, `2D`) from tags (`"DOLBY ATMOS"`, `"MX4D"`) and concept attributes (`"Suite"`); hall types (IMAX, Dolby Cinema, Suite) also from the screen name.
+- `availabilityFromStatus`: green/yellow → `open` (their difference doesn't track occupancy, so it isn't shown), red/grey → `closed` (seen on every session in the minutes around its start).
 - Movie `isOv`: any session is OV, or `titleIndicatesOv` on the title/original title.
 
 This is still matching against whatever Cineplexx happens to send; if they rename tags or screens, fix it in `sessionTags.ts` only. `filters.ts` (`sessionMatchesFilters`) consumes the normalised fields.

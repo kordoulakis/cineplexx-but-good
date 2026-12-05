@@ -24,7 +24,9 @@ const TIMEOUT_MS = 8000;
 
 function mapSession(s: RawSession, originLanguage: string | null | undefined): TrimmedSession {
 	const rawTechs = (s.technologies ?? []).flat().filter((t): t is string => typeof t === 'string');
-	const concepts = Array.isArray(s.conceptAttributesNames) ? s.conceptAttributesNames : [];
+	const concepts = (Array.isArray(s.conceptAttributesNames) ? s.conceptAttributesNames : []).filter(
+		(t): t is string => typeof t === 'string'
+	);
 	const tags = [...rawTechs, ...concepts];
 	const ovType = detectOv(tags, s.screenName);
 	const availability = availabilityFromStatus(s.status);
@@ -34,7 +36,7 @@ function mapSession(s: RawSession, originLanguage: string | null | undefined): T
 		cinemaName: s.cinemaName,
 		screenName: s.screenName ?? '',
 		showtime: s.showtime,
-		techs: normalizeTechs(rawTechs, s.screenName),
+		techs: normalizeTechs(tags, s.screenName),
 		ovType,
 		isOv: ovType !== null,
 		language: detectLanguage(tags, ovType, originLanguage),

@@ -5,7 +5,6 @@
 	import { now } from '$lib/state/clock.svelte';
 	import { formatTime } from '$lib/utils/dates';
 	import { isPastSession, purchaseUrl } from '$lib/utils/sessions';
-	import { AVAILABILITY_LABELS } from '$lib/utils/sessionTags';
 	import { cn } from '$lib/utils';
 
 	let { session }: { session: TrimmedSession } = $props();
@@ -14,13 +13,6 @@
 	const past = $derived(isPastSession(session, now()));
 	const bookable = $derived(session.isPurchasable && !past);
 	const availability = $derived(session.availability);
-
-	const dotClass: Record<string, string> = {
-		good: 'bg-emerald-500',
-		filling: 'bg-amber-500',
-		few: 'bg-red-500',
-		soldout: 'bg-muted-foreground'
-	};
 
 	const status = $derived.by(() => {
 		if (past) return 'Started';
@@ -43,17 +35,12 @@
 		past && 'opacity-55'
 	)}
 >
-	<span class="flex items-center gap-1.5 font-mono text-sm font-bold tabular-nums">
-		<span class={cn(past && 'line-through decoration-muted-foreground/60')}>{time}</span>
-		{#if availability && dotClass[availability] && !past}
-			<span
-				class={cn('size-1.5 rounded-full', dotClass[availability])}
-				title={AVAILABILITY_LABELS[availability]}
-				aria-hidden="true"
-			></span>
-			<span class="sr-only">{AVAILABILITY_LABELS[availability]}</span>
-		{/if}
-	</span>
+	<span
+		class={cn(
+			'font-mono text-sm font-bold tabular-nums',
+			past && 'line-through decoration-muted-foreground/60'
+		)}>{time}</span
+	>
 	<span class="text-[11px] leading-tight text-muted-foreground">{session.screenName}</span>
 	<SessionBadges {session} />
 	{#if bookable}

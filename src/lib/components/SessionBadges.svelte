@@ -10,7 +10,7 @@
 	// 2D is the norm; badging it on nearly every showtime is just noise (it stays filterable).
 	const techs = $derived(session.techs.filter((t) => t !== '2D'));
 	const badge =
-		'inline-flex h-[18px] items-center rounded px-1.5 text-[11px] leading-none font-bold tracking-wide uppercase';
+		'inline-flex h-[18px] items-center rounded px-1.5 text-[11px] leading-none font-bold tracking-wide';
 </script>
 
 {#if language || techs.length > 0}

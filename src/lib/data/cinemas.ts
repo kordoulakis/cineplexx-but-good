@@ -53,7 +53,11 @@ export const cinemaLocations: CinemaLocation[] = [
 	},
 	{
 		slug: 'donauzentrum',
-		cineplexx: { id: 1003, shortName: 'Donauzentrum', webSlug: 'Cineplexx-Donau-Zentrum' },
+		cineplexx: {
+			id: 1003,
+			shortName: 'Donauzentrum',
+			webSlug: 'Cineplexx-Westfield-Donau-Zentrum'
+		},
 		name: 'Cineplexx Donau Zentrum',
 		address: 'Wagramerstraße 79, 1220 Wien',
 		total_screens: 13,
@@ -173,9 +177,9 @@ export const cinemaLocations: CinemaLocation[] = [
 	{
 		slug: 'scs',
 		name: 'Cineplexx Westfield SCS',
-		address: 'Westfield Shopping City Süd, 2334 Vösendorf',
+		address: 'Westfield SCS, 2351 Wiener Neudorf',
 		notes: 'Screen data unavailable',
-		cineplexx: { id: 1016, shortName: 'SCS', webSlug: 'Cineplexx-Westfield-SCS' },
+		cineplexx: { id: 1010, shortName: 'SCS', webSlug: 'Cineplexx-Westfield-SCS' },
 		screens: []
 	},
 	{
