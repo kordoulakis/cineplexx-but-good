@@ -39,6 +39,8 @@
 	const mapsUrl = (address: string) =>
 		`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
+	const hallInfoUrl = (id: number) => `https://cineplexx.at/info/hallinfo/${id}`;
+
 	const statItems = $derived([
 		{ icon: MonitorIcon, value: stats.screens, label: 'Screens' },
 		{ icon: ArmchairIcon, value: stats.seats?.toLocaleString('en-GB') ?? null, label: 'Seats' },
@@ -173,6 +175,18 @@
 				<p class="pt-1 text-center text-xs text-muted-foreground italic">
 					+ {cinema.total_screens - cinema.screens.length} more (data unavailable)
 				</p>
+			{/if}
+			{#if cinema.hallInfoId}
+				<a
+					href={hallInfoUrl(cinema.hallInfoId)}
+					target="_blank"
+					rel="noopener noreferrer external"
+					class="inline-flex w-fit items-center gap-1.5 self-center pt-1 text-sm text-muted-foreground transition-colors hover:text-primary"
+				>
+					Hall photos &amp; seat maps on cineplexx.at
+					<ExternalLinkIcon class="size-3 opacity-60" aria-hidden="true" />
+					<span class="sr-only">(opens in a new tab)</span>
+				</a>
 			{/if}
 		</div>
 	{/if}

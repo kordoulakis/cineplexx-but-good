@@ -12,6 +12,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		cineplexx: { id: 1001, shortName: 'Apollo', webSlug: 'Apollo-Das-Kino' },
 		name: 'Apollo – Das Kino',
 		address: 'Gumpendorferstraße 63, 1060 Wien',
+		hallInfoId: 234,
 		screens: [
 			{
 				id: 1,
@@ -38,6 +39,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		name: 'Artis International',
 		address: 'Schultergasse 5, 1010 Wien',
 		notes: 'OV-only',
+		hallInfoId: 112,
 		screens: [
 			{
 				id: 1,
@@ -61,6 +63,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		},
 		name: 'Cineplexx Donau Zentrum',
 		address: 'Wagramerstraße 79, 1220 Wien',
+		hallInfoId: 245,
 		screens: [
 			{ id: 1, seats: 367, rows: 16, screen_m2: 226, special: ['IMAX', 'IMAX Immersive Sound'] },
 			{ id: 2, seats: 282, rows: 16, screen_m2: 124, special: ['Laser', 'HFR', 'Cinegold Luxury'] },
@@ -146,6 +149,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		cineplexx: { id: 1004, shortName: 'Millennium', webSlug: 'Cineplexx-Millennium-City' },
 		name: 'Cineplexx Millennium City',
 		address: 'Handelskai, 1200 Wien',
+		hallInfoId: 135,
 		screens: [
 			{
 				id: 1,
@@ -257,6 +261,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		name: 'Cineplexx Westfield SCS',
 		address: 'Westfield SCS, 2351 Wiener Neudorf',
 		cineplexx: { id: 1010, shortName: 'SCS', webSlug: 'Cineplexx-Westfield-SCS' },
+		hallInfoId: 545,
 		screens: [
 			{
 				id: 'IMAX',
@@ -372,6 +377,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		slug: 'auhof',
 		name: 'Cineplexx Wien Auhof',
 		address: 'Albert-Schweitzer-Gasse 6, 1140 Wien',
+		hallInfoId: 241,
 		screens: [
 			{ id: 1, seats: 277, rows: 16, screen_m2: 92, special: ['RealD 3D'] },
 			{ id: 2, seats: 261, rows: 15, screen_m2: 81, special: ['RealD 3D'] },
@@ -386,6 +392,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		slug: 'wienerberg',
 		name: 'Cineplexx Wienerberg',
 		address: 'Wienerbergstraße 11, 1100 Wien',
+		hallInfoId: 342,
 		screens: [
 			{
 				id: 1,
@@ -457,6 +464,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		name: 'Urania Kino',
 		address: 'Uraniastraße 1, 1010 Wien',
 		notes: 'Single-screen arthouse, cultural/documentary focus',
+		hallInfoId: 264,
 		screens: [{ id: 'Großer Saal', seats: 268, rows: 11, screen_m2: 36, special: [] }]
 	},
 	{
@@ -464,6 +472,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		name: 'Village Cinema Wien Mitte',
 		address: 'Landstraßer Hauptstraße 2a, 1030 Wien',
 		notes: 'Screen sizes for Säle 1-9 not published',
+		hallInfoId: 362,
 		screens: [
 			{ id: 1, seats: 117, screen_m2: null, special: ['RealD 3D', 'Laser', 'HFR'] },
 			{ id: 2, seats: 123, screen_m2: null, special: ['RealD 3D', 'Laser', 'HFR'] },
