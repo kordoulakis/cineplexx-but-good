@@ -5,6 +5,7 @@
 	import ArmchairIcon from '@lucide/svelte/icons/armchair';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import ImagesIcon from '@lucide/svelte/icons/images';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import MaximizeIcon from '@lucide/svelte/icons/maximize';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
@@ -38,6 +39,8 @@
 
 	const mapsUrl = (address: string) =>
 		`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
+	const hallInfoUrl = (id: number) => `https://cineplexx.at/info/hallinfo/${id}`;
 
 	const statItems = $derived([
 		{ icon: MonitorIcon, value: stats.screens, label: 'Screens' },
@@ -109,6 +112,20 @@
 		>
 			<TicketIcon class="size-4" aria-hidden="true" />
 			Showtimes &amp; details
+		</a>
+	{/if}
+
+	{#if cinema.hallInfoId}
+		<a
+			href={hallInfoUrl(cinema.hallInfoId)}
+			target="_blank"
+			rel="noopener noreferrer external"
+			class="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary hover:underline"
+		>
+			<ImagesIcon class="size-4" aria-hidden="true" />
+			Hall photos &amp; seat maps
+			<ExternalLinkIcon class="size-3 opacity-60" aria-hidden="true" />
+			<span class="sr-only">(opens cineplexx.at in a new tab)</span>
 		</a>
 	{/if}
 

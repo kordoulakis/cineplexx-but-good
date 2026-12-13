@@ -22,6 +22,29 @@ export function countSeats(plan: RawSeatPlan): SeatCount {
 	return { free, total };
 }
 
+/**
+ * A hall's layout from one of its seat plans: seats (wheelchair spaces left out,
+ * as in `countSeats`), wheelchair spaces, and rows that hold at least one seat.
+ */
+export function describeHall(plan: RawSeatPlan): {
+	seats: number;
+	wheelchair: number;
+	rows: number;
+} {
+	let seats = 0;
+	let wheelchair = 0;
+	let rows = 0;
+	for (const row of Array.isArray(plan?.rows) ? plan.rows : []) {
+		const rowSeats = Array.isArray(row?.seats) ? row.seats : [];
+		if (rowSeats.length > 0) rows++;
+		for (const seat of rowSeats) {
+			if (seat?.status === WHEELCHAIR) wheelchair++;
+			else seats++;
+		}
+	}
+	return { seats, wheelchair, rows };
+}
+
 /** How full a session is, for colouring: under 5% free is `almost-full`, under 20% `filling`. */
 export function seatLevel({ free, total }: SeatCount): 'plenty' | 'filling' | 'almost-full' {
 	if (total <= 0) return 'plenty';
