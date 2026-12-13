@@ -1,9 +1,11 @@
 <script lang="ts">
 	import type { NowItem } from '$lib/models/movie/NowItem';
+	import SeatsLeft from '$lib/components/SeatsLeft.svelte';
 	import SessionBadges from '$lib/components/SessionBadges.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import TicketIcon from '@lucide/svelte/icons/ticket';
 	import { now } from '$lib/state/clock.svelte';
+	import { watchSeats } from '$lib/state/seats.svelte';
 	import { formatTime } from '$lib/utils/dates';
 	import { cinemaShortName, isPastSession, purchaseUrl } from '$lib/utils/sessions';
 
@@ -24,6 +26,7 @@
 </script>
 
 <div
+	{@attach bookable && watchSeats(item.session.id)}
 	class="flex items-center gap-1 rounded-lg border border-border bg-card/60 pr-2.5 transition-colors hover:border-primary/40 hover:bg-accent"
 >
 	<a href="/movies/{item.movie.slug}" class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
@@ -38,7 +41,12 @@
 					.screenName}
 			</span>
 		</span>
-		<SessionBadges session={item.session} class="shrink-0 justify-end" />
+		<span class="flex shrink-0 flex-col items-end gap-1">
+			<SessionBadges session={item.session} class="justify-end" />
+			{#if bookable}
+				<SeatsLeft sessionId={item.session.id} />
+			{/if}
+		</span>
 	</a>
 	{#if bookable}
 		<Button
