@@ -4,9 +4,12 @@
  * uses. All interpretation of raw session tags lives in `$lib/utils/sessionTags`.
  */
 import type { RawMovie } from '$lib/models/movie/RawMovie';
+import type { RawSeatPlan } from '$lib/models/movie/RawSeatPlan';
+import type { SeatCount } from '$lib/models/movie/SeatCount';
 import type { RawSession } from '$lib/models/movie/RawSession';
 import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
 import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
+import { countSeats } from '$lib/utils/seatPlan';
 import { slugify } from '$lib/utils/slug';
 import {
 	availabilityFromStatus,
@@ -17,7 +20,7 @@ import {
 	titleIndicatesOv
 } from '$lib/utils/sessionTags';
 
-const BASE = 'https://app.cineplexx.at/api/v1/cinemasweb';
+const API = 'https://app.cineplexx.at/api/v1';
 
 const RETRIES = 2;
 const TIMEOUT_MS = 8000;
@@ -127,6 +130,16 @@ export async function fetchCinemaMovies(
 	date: string,
 	cacheTtl: number
 ): Promise<TrimmedMovie[]> {
-	const url = `${BASE}/${cinemaId}/movies?date=${encodeURIComponent(date)}`;
+	const url = `${API}/cinemasweb/${cinemaId}/movies?date=${encodeURIComponent(date)}`;
 	return mapToTrimmedMovies(await fetchWithRetry<RawMovie[]>(url, cacheTtl));
+}
+
+/** Free/total seats for one session, from its live seat plan. */
+export async function fetchSeatCount(
+	cinemaId: string,
+	sessionId: string,
+	cacheTtl: number
+): Promise<SeatCount> {
+	const url = `${API}/seat-plan/${encodeURIComponent(cinemaId)}/${encodeURIComponent(sessionId)}`;
+	return countSeats(await fetchWithRetry<RawSeatPlan>(url, cacheTtl));
 }

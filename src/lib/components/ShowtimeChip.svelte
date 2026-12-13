@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
+	import SeatsLeft from '$lib/components/SeatsLeft.svelte';
 	import SessionBadges from '$lib/components/SessionBadges.svelte';
 	import TicketIcon from '@lucide/svelte/icons/ticket';
 	import { now } from '$lib/state/clock.svelte';
+	import { watchSeats } from '$lib/state/seats.svelte';
 	import { formatTime } from '$lib/utils/dates';
 	import { isPastSession, purchaseUrl } from '$lib/utils/sessions';
 	import { cn } from '$lib/utils';
@@ -28,6 +30,7 @@
 	href={bookable ? purchaseUrl(session.id) : undefined}
 	target={bookable ? '_blank' : undefined}
 	rel={bookable ? 'noopener noreferrer' : undefined}
+	{@attach bookable && watchSeats(session.id)}
 	class={cn(
 		'flex min-w-[4.75rem] flex-col items-center gap-1 rounded-md border border-border bg-background/80 px-3 py-2 text-center transition-colors',
 		bookable &&
@@ -44,6 +47,7 @@
 	<span class="text-[11px] leading-tight text-muted-foreground">{session.screenName}</span>
 	<SessionBadges {session} />
 	{#if bookable}
+		<SeatsLeft sessionId={session.id} />
 		<span class="flex items-center gap-1 text-[11px] font-black text-primary uppercase">
 			<TicketIcon class="size-3" aria-hidden="true" />
 			Tickets<span class="sr-only"> for {time} (opens cineplexx.at in a new tab)</span>

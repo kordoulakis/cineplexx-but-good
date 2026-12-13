@@ -19,11 +19,11 @@ No test framework is configured (no vitest/jest/playwright, no `*.test.ts` files
 
 ## Structure
 
-- `src/routes/` — pages: `+page.svelte` (home schedule with three views: by cinema, by movie, now & soon), `cinemas/`, `cinemas/[slug]/` (location + showtimes), `movies/[id]/` (film detail). `movies/+server.ts` only 308-redirects the old `/movies` page to `/?view=movies`. The one API route is `api/movies/+server.ts`.
+- `src/routes/` — pages: `+page.svelte` (home schedule with three views: by cinema, by movie, now & soon), `cinemas/`, `cinemas/[slug]/` (location + showtimes), `movies/[id]/` (film detail). `movies/+server.ts` only 308-redirects the old `/movies` page to `/?view=movies`. The API routes are `api/movies/+server.ts` (schedules) and `api/seats/+server.ts` (seat counts).
 - `src/lib/components/` — feature components; `src/lib/components/ui/` — shadcn-svelte primitives, each with an `index.ts` barrel (regenerate via `components.json` config, don't hand-edit primitives if avoidable).
 - `src/lib/models/` — shared interfaces/types, one per file, grouped by domain (`movie/`, `cinema/`, `filter/`, `api/`); `index.ts` barrel re-exports all of them.
-- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
-- `src/lib/state/` — rune-based client state (`*.svelte.ts`): `schedule.svelte.ts` (per-date cache + `ScheduleResource`), `homeFilters.svelte.ts`, `detailParams.svelte.ts`, `urlSync.svelte.ts`, `clock.svelte.ts`, `navigation.svelte.ts`, `cinemaPreference.ts`.
+- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `seatPlan.ts` (seat counting), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
+- `src/lib/state/` — rune-based client state (`*.svelte.ts`): `schedule.svelte.ts` (per-date cache + `ScheduleResource`), `seats.svelte.ts` (seat counts, loaded in view), `homeFilters.svelte.ts`, `detailParams.svelte.ts`, `urlSync.svelte.ts`, `clock.svelte.ts`, `navigation.svelte.ts`, `cinemaPreference.ts`.
 - `src/lib/server/cineplexx.ts` — upstream fetch + mapping (server only).
 - `src/lib/data/cinemas.ts` — single source of cinema data: `cinemaLocations` (all Vienna Cineplexx sites, screens/seats) and, derived from it, `cinemas` (the four with showtimes, in `SCHEDULE_ORDER`) plus lookup helpers.
 
@@ -37,13 +37,19 @@ All "today"/day logic is pinned to Europe/Vienna via `src/lib/utils/dates.ts` (n
 
 The client (`schedule.svelte.ts`) caches per date with in-flight dedupe and stale-while-revalidate; partially failed days are kept but always refetched.
 
+## Seats left
+
+`src/routes/api/seats/+server.ts` takes `?ids=` (1–24 session ids, `{cinemaId}-{sessionId}` as in `TrimmedSession.id`, known cinemas only, else 400) and calls `fetchSeatCount` for each, 4 at a time. Upstream is `https://app.cineplexx.at/api/v1/seat-plan/{cinemaId}/{sessionId}` (no auth, ~90 KB, sent `no-store`), reduced to `{ free, total }` by `countSeats` in `src/lib/utils/seatPlan.ts`: seat `status` 0 = free, 1 = sold, 3 = wheelchair space (left out of both counts), anything else counts as taken. Failed lookups come back as `null`. Counts are cached 5 min (edge, per-isolate memory, and the client).
+
+The client (`seats.svelte.ts`) looks a session up only when its bookable showtime scrolls into view (`watchSeats` attachment + one shared `IntersectionObserver`), batching ids queued within 150 ms into one request, one batch at a time. `SeatsLeft.svelte` renders the count.
+
 ## Session tags (OV/OmU, formats, language, availability)
 
 All interpretation of raw Cineplexx tags lives in `src/lib/utils/sessionTags.ts` and runs once, server-side, in `mapSession`. The client only reads the normalised fields on `TrimmedSession` (`techs`, `ovType`, `isOv`, `language`, `availability`, `isPurchasable`):
 
 - `detectOv`: `OmeU` (English subtitles), then `OmU`, then OV tags (live data: `"OV (Englisch)"`, `"OmU"`, `"OmeU"`), matched on word boundaries; falls back to the screen name (`ov`/`omu`/`englisch` as whole words).
 - `normalizeTechs`: canonical `Tech` list (`IMAX`, `DOLBY CINEMA`, `4D`, `3D`, `ATMOS`, `SUITE`, `2D`) from tags (`"DOLBY ATMOS"`, `"MX4D"`) and concept attributes (`"Suite"`); hall types (IMAX, Dolby Cinema, Suite) also from the screen name.
-- `availabilityFromStatus`: green/yellow → `open` (their difference doesn't track occupancy, so it isn't shown), red/grey → `closed` (seen on every session in the minutes around its start).
+- `availabilityFromStatus`: green/yellow → `open` (their difference doesn't track occupancy — a yellow MX4D show had 0 of 101 seats sold — so it isn't shown; real counts come from the seat plan, see "Seats left"), red/grey → `closed` (seen on every session in the minutes around its start).
 - Movie `isOv`: any session is OV, or `titleIndicatesOv` on the title/original title.
 
 This is still matching against whatever Cineplexx happens to send; if they rename tags or screens, fix it in `sessionTags.ts` only. `filters.ts` (`sessionMatchesFilters`) consumes the normalised fields.

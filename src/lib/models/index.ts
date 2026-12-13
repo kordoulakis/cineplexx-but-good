@@ -6,6 +6,9 @@ export type { RawSession } from './movie/RawSession';
 export type { RawMovie } from './movie/RawMovie';
 export type { CinemaSchedules } from './movie/CinemaSchedules';
 export type { NowItem } from './movie/NowItem';
+export type { SeatCount } from './movie/SeatCount';
+export type { SeatCounts } from './movie/SeatCounts';
+export type { RawSeatPlan } from './movie/RawSeatPlan';
 
 export type { Cinema } from './cinema/Cinema';
 export type { Screen } from './cinema/Screen';
