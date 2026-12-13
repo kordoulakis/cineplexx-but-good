@@ -39,6 +39,17 @@ const TECH_PATTERNS: Record<Tech, RegExp> = {
 /** Techs that are a kind of hall, so the screen name (or the hall itself) is enough evidence. */
 const HALL_TECHS: readonly Tech[] = ['IMAX', 'DOLBY CINEMA', 'ULTIMATE', 'SUITE'];
 
+/**
+ * Hall features in `cinemas.ts` (`Screen.special`) that make the hall itself a
+ * premium format. Matched exactly: features like "Cinegold Suite" (a seat type)
+ * or "IMAX Immersive Sound" don't make a Suite or IMAX hall.
+ */
+const HALL_FEATURE_TECHS: Record<string, Tech> = {
+	'REALD ULTIMATE SCREEN': 'ULTIMATE',
+	IMAX: 'IMAX',
+	'DOLBY CINEMA': 'DOLBY CINEMA'
+};
+
 /** Old / alternative URL values that map onto a canonical tech (keeps shared links working). */
 export const TECH_ALIASES: Record<string, Tech> = {
 	'4DX': '4D',
@@ -62,11 +73,13 @@ export function normalizeTechs(
 	hallFeatures: string[] = []
 ): Tech[] {
 	const upper = tags.map((t) => t.toUpperCase());
-	const hall = [screenName, ...hallFeatures].map((t) => t.toUpperCase());
+	const screen = screenName.toUpperCase();
+	const features = hallFeatures.map((f) => f.trim().toUpperCase());
 	return TECHS.filter(
 		(tech) =>
 			upper.some((tag) => TECH_PATTERNS[tech].test(tag)) ||
-			(HALL_TECHS.includes(tech) && hall.some((h) => TECH_PATTERNS[tech].test(h)))
+			(HALL_TECHS.includes(tech) && TECH_PATTERNS[tech].test(screen)) ||
+			features.some((feature) => HALL_FEATURE_TECHS[feature] === tech)
 	);
 }
 

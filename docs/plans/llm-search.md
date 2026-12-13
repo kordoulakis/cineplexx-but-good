@@ -38,8 +38,9 @@ Live `screenName` values (Dec 2026): Apollo `IMAX`, `Saal N`; Donau Zentrum `IMA
 `Saal N`; Millennium `1 ULTIMATE`, `2 Dolby Cinema`, `MX4D`, `Saal 3`, `Saal 9`; SCS `3 ULTIMATE`,
 `IMAX`, `Suite A–D`, `UNIQUE`, `Saal N`.
 
-Gotcha: Millennium **Screen 3** is a RealD Ultimate Screen in `cinemas.ts` but upstream calls it
-`Saal 3`, so matching "ULTIMATE" in the screen name is not enough. Resolve the hall instead:
+Gotcha: hall type isn't always in the name. SCS's `UNIQUE` hall has a RealD Ultimate Screen (as do
+Millennium 1 and SCS 3, whose names say `ULTIMATE`), so matching "ULTIMATE" in the screen name is
+not enough. Resolve the hall instead:
 
 1. `resolveScreen(cinemaSlug, screenName): Screen | null` in `src/lib/utils/halls.ts` — leading or
    trailing number (`Saal 3`, `1 ULTIMATE`) → `Screen.id`; named halls via a small per-cinema alias
@@ -146,9 +147,10 @@ client navigates to) or `{ error }`.
 
 ## Dependencies / open items
 
-- **Hall resolver**: being built in the drift-check session on branch
-  `claude/eager-lovelace-l0340k` (`src/lib/utils/halls.ts`). Start from that branch, or build it per
-  Phase 1 step 1 if it isn't there.
+- **Hall resolver**: done — `resolveScreen` in `src/lib/utils/halls.ts` on branch
+  `claude/eager-lovelace-l0340k` (no alias map needed: named halls match a string id or the one screen
+  whose `special` lists the name). Run `pnpm check:halls` first; the hall data is badly out of date
+  (Donau Zentrum numbering, all of SCS), and `ULTIMATE` derivation depends on it being right.
 - **Data gaps** the resolver will hit: SCS has no `screens` in `cinemas.ts`; Donau Zentrum's suites
   aren't listed. Until filled in, fall back to screen-name matching for those.
 - **Gemini API key**: the user needs to create one and set the secret before Phase 3 can be tried.

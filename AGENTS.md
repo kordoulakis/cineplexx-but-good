@@ -10,6 +10,7 @@ pnpm dev            # dev server
 pnpm check          # wrangler types + svelte-check — run before considering a task done
 pnpm lint           # prettier --check + eslint
 pnpm format         # prettier --write
+pnpm check:halls    # hall data in cinemas.ts vs live seat plans (hits Cineplexx, ~1 min)
 pnpm build          # production build
 pnpm preview        # build, then wrangler dev
 pnpm deploy         # build and deploy to Cloudflare Workers — never run without being asked
@@ -22,9 +23,10 @@ No test framework is configured (no vitest/jest/playwright, no `*.test.ts` files
 - `src/routes/` — pages: `+page.svelte` (home schedule with three views: by cinema, by movie, now & soon), `cinemas/`, `cinemas/[slug]/` (location + showtimes), `movies/[id]/` (film detail). `movies/+server.ts` only 308-redirects the old `/movies` page to `/?view=movies`. The API routes are `api/movies/+server.ts` (schedules), `api/seats/+server.ts` (seat counts) and `api/ask/+server.ts` (natural-language search).
 - `src/lib/components/` — feature components; `src/lib/components/ui/` — shadcn-svelte primitives, each with an `index.ts` barrel (regenerate via `components.json` config, don't hand-edit primitives if avoidable).
 - `src/lib/models/` — shared interfaces/types, one per file, grouped by domain (`movie/`, `cinema/`, `filter/`, `api/`); `index.ts` barrel re-exports all of them.
-- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `halls.ts` (screen name → hall in `cinemas.ts`), `titleMatch.ts` (typo-tolerant title matching), `seatPlan.ts` (seat counting), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
+- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `halls.ts` (session `screenName` → hall in `cinemas.ts`), `titleMatch.ts` (typo-tolerant title matching), `seatPlan.ts` (seat counting), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
 - `src/lib/state/` — rune-based client state (`*.svelte.ts`): `schedule.svelte.ts` (per-date cache + `ScheduleResource`), `seats.svelte.ts` (seat counts, loaded in view), `homeFilters.svelte.ts`, `detailParams.svelte.ts`, `urlSync.svelte.ts`, `clock.svelte.ts`, `navigation.svelte.ts`, `cinemaPreference.ts`.
 - `src/lib/server/` — server only: `cineplexx.ts` (upstream fetch + mapping), `schedules.ts` (a whole day's schedule with a per-isolate cache, used by `/api/movies` and `/api/ask`), `gemini.ts` (Gemini client), `ask.ts` (AI-search prompt, schema and output validation).
+- `scripts/check-halls.ts` — local drift check for hall data (see "Hall data").
 - `src/lib/data/cinemas.ts` — single source of cinema data: `cinemaLocations` (all Vienna Cineplexx sites, screens/seats) and, derived from it, `cinemas` (the four with showtimes, in `SCHEDULE_ORDER`) plus lookup helpers.
 
 ## Dates
@@ -43,12 +45,18 @@ The client (`schedule.svelte.ts`) caches per date with in-flight dedupe and stal
 
 The client (`seats.svelte.ts`) looks a session up only when its bookable showtime scrolls into view (`watchSeats` attachment + one shared `IntersectionObserver`), batching ids queued within 150 ms into one request, one batch at a time. `SeatsLeft.svelte` renders the count.
 
+## Hall data
+
+Screens in `cinemas.ts` are hand-maintained. Sizes, rows and features come from Cineplexx's hall info (the cinema's `linkedHallInfo` from `/api/v1/cinemas`, stored as `hallInfoId` and linked from `CinemaCard` as `https://cineplexx.at/info/hallinfo/{id}` for photos and seat maps; → `https://cms.cineplexx.at/restV/hallinfo/list?country=AUT&id={linkedHallInfo}`: free-text HTML per hall, and it needs the bearer token from their public web bundle, so it's a manual source, not automated). Seat counts follow the live seat plans, which can differ from the hall info by a seat or two. `resolveScreen` (`src/lib/utils/halls.ts`) maps a session's `screenName` to a hall: a number (`Saal 3`, `1 ULTIMATE`) matches `Screen.id`; a name matches a string id (`'Suite A'`) or the one screen whose `special` lists it (`IMAX`, `MX4D`). Upstream names don't always carry the hall type (SCS's Ultimate-screen hall is just `UNIQUE`). Donau Zentrum has no Saal 5 or 8: its Suites A and B take those slots.
+
+`pnpm check:halls [--days N]` samples up to 3 seat plans per hall over the next N days (default 7), compares the most common seat count (`describeHall` in `seatPlan.ts`, wheelchair spaces excluded) with `cinemas.ts`, and prints ready-to-paste entries for unmapped halls. Exit 1 on drift, 2 if only lookups failed. It runs on Node's type stripping, so it and everything it imports must avoid `$lib` runtime imports (type-only imports are fine). `svelte.config.js` adds `scripts/` to the type-checked files.
+
 ## Session tags (OV/OmU, formats, language, availability)
 
 All interpretation of raw Cineplexx tags lives in `src/lib/utils/sessionTags.ts` and runs once, server-side, in `mapSession`. The client only reads the normalised fields on `TrimmedSession` (`techs`, `ovType`, `isOv`, `language`, `availability`, `isPurchasable`):
 
 - `detectOv`: `OmeU` (English subtitles), then `OmU`, then OV tags (live data: `"OV (Englisch)"`, `"OmU"`, `"OmeU"`), matched on word boundaries; falls back to the screen name (`ov`/`omu`/`englisch` as whole words).
-- `normalizeTechs`: canonical `Tech` list (`IMAX`, `DOLBY CINEMA`, `ULTIMATE`, `4D`, `3D`, `ATMOS`, `SUITE`, `2D`) from tags (`"DOLBY ATMOS"`, `"MX4D"`) and concept attributes (`"Suite"`); hall types (IMAX, Dolby Cinema, Ultimate, Suite) also from the screen name or the resolved hall's `special` list. `mapSession` resolves the hall with `resolveScreen` (`halls.ts`: leading/trailing number like `Saal 3`/`1 ULTIMATE` → `Screen.id`, plus a per-cinema alias map for `IMAX`/`MX4D`), which is how Millennium's `Saal 3` (a RealD Ultimate Screen) gets `ULTIMATE`. SCS has no screens in `cinemas.ts` and Donau Zentrum's suites aren't listed, so those rely on the screen name.
+- `normalizeTechs`: canonical `Tech` list (`IMAX`, `DOLBY CINEMA`, `ULTIMATE`, `4D`, `3D`, `ATMOS`, `SUITE`, `2D`) from tags (`"DOLBY ATMOS"`, `"MX4D"`) and concept attributes (`"Suite"`); hall types (IMAX, Dolby Cinema, Ultimate, Suite) also from the screen name, or from the resolved hall's `special` list when it names the hall type exactly (`HALL_FEATURE_TECHS`: "RealD Ultimate Screen", "IMAX", "Dolby Cinema"; a seat type like "Cinegold Suite" doesn't make a Suite hall). `mapSession` resolves the hall with `resolveScreen` (see "Hall data"), which is how a hall whose name doesn't say what it is (SCS's `UNIQUE`, a RealD Ultimate Screen) still gets `ULTIMATE`; this is only as right as the hall data, so keep it current with `pnpm check:halls`.
 - `availabilityFromStatus`: green/yellow → `open` (their difference doesn't track occupancy — a yellow MX4D show had 0 of 101 seats sold — so it isn't shown; real counts come from the seat plan, see "Seats left"), red/grey → `closed` (seen on every session in the minutes around its start).
 - Movie `isOv`: any session is OV, or `titleIndicatesOv` on the title/original title.
 

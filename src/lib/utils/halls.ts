@@ -1,35 +1,33 @@
 /**
- * Map Cineplexx's free-form `screenName` ("Saal 3", "1 ULTIMATE", "IMAX", "MX4D")
- * onto the hall it names in `src/lib/data/cinemas.ts`, so hall features that the
- * screen name doesn't spell out (Millennium's "Saal 3" is a RealD Ultimate Screen)
- * can still be derived.
+ * Map a session's Cineplexx `screenName` to the hall in our static cinema data
+ * (`src/lib/data/cinemas.ts`). Live names seen: "Saal 3", "1 ULTIMATE",
+ * "2 Dolby Cinema" (numbered), and "IMAX", "MX4D", "SUITE A", "UNIQUE" (named).
+ *
+ * Kept free of `$lib` runtime imports so `scripts/check-halls.ts` can run it
+ * directly with Node.
  */
 import type { Screen } from '$lib/models/cinema/Screen';
-import { getCinemaBySlug } from '$lib/data/cinemas';
 
-/**
- * Named halls whose screen name carries no number, per cinema slug → `Screen.id`.
- * Upper-case keys; matched against the whole (trimmed, upper-cased) screen name.
- */
-const SCREEN_ALIASES: Record<string, Record<string, number | string>> = {
-	apollo: { IMAX: 1 },
-	donauzentrum: { IMAX: 1 },
-	millennium: { MX4D: 7 }
-};
-
-/** The hall number in a screen name: leading ("1 ULTIMATE") or trailing ("Saal 3"). */
+/** The hall number in a screen name ("Saal 3", "1 ULTIMATE"), or null for named halls. */
 export function screenNumber(screenName: string): number | null {
-	const match = screenName.trim().match(/^(\d+)\b|\b(\d+)$/);
-	if (!match) return null;
-	return Number(match[1] ?? match[2]);
+	const match = /^\s*(?:saal\s+)?(\d+)\b/i.exec(screenName);
+	return match ? Number(match[1]) : null;
 }
 
-/** The hall a session's screen name refers to, or null if unknown / not in our data. */
-export function resolveScreen(cinemaSlug: string, screenName: string): Screen | null {
-	const location = getCinemaBySlug(cinemaSlug);
-	if (!location || !screenName) return null;
-	const alias = SCREEN_ALIASES[cinemaSlug]?.[screenName.trim().toUpperCase()];
-	const id = alias ?? screenNumber(screenName);
-	if (id === null) return null;
-	return location.screens.find((screen) => screen.id === id) ?? null;
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The hall a session plays in, or null if our data has no match. Numbered names
+ * match `Screen.id`; named ones match a string id ("Suite A") or else the one
+ * screen whose features list the name ("IMAX", "MX4D").
+ */
+export function resolveScreen(screens: Screen[], screenName: string): Screen | null {
+	const number = screenNumber(screenName);
+	if (number !== null) return screens.find((s) => s.id === number) ?? null;
+
+	const byId = screens.find((s) => typeof s.id === 'string' && sameText(s.id, screenName));
+	if (byId) return byId;
+
+	const byFeature = screens.filter((s) => s.special.some((f) => sameText(f, screenName)));
+	return byFeature.length === 1 ? byFeature[0] : null;
 }

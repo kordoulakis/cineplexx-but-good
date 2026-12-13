@@ -12,24 +12,26 @@ export const cinemaLocations: CinemaLocation[] = [
 		cineplexx: { id: 1001, shortName: 'Apollo', webSlug: 'Apollo-Das-Kino' },
 		name: 'Apollo – Das Kino',
 		address: 'Gumpendorferstraße 63, 1060 Wien',
+		hallInfoId: 234,
 		screens: [
 			{
 				id: 1,
-				seats: 388,
-				screen_m2: 161,
-				special: ['IMAX', 'IMAX 3D', 'IMAX Immersive Sound', 'Laser']
+				seats: 299,
+				rows: 16,
+				screen_m2: 226,
+				special: ['IMAX', 'Laser', 'IMAX Immersive Sound', 'Cinegold']
 			},
-			{ id: 2, seats: 279, screen_m2: 90, special: ['RealD 3D', '4K', 'HFR'] },
-			{ id: 3, seats: 184, screen_m2: 59, special: ['RealD 3D'] },
-			{ id: 4, seats: 70, screen_m2: null, special: [] },
-			{ id: 5, seats: 70, screen_m2: null, special: [] },
-			{ id: 6, seats: 90, screen_m2: null, special: ['RealD 3D'] },
-			{ id: 7, seats: 65, screen_m2: null, special: [] },
-			{ id: 8, seats: 68, screen_m2: null, special: [] },
-			{ id: 9, seats: 142, screen_m2: null, special: [] },
-			{ id: 10, seats: 85, screen_m2: null, special: ['RealD 3D'] },
-			{ id: 11, seats: 204, screen_m2: null, special: ['RealD 3D'] },
-			{ id: 12, seats: 215, screen_m2: null, special: ['RealD 3D'] }
+			{ id: 2, seats: 274, rows: 11, screen_m2: 90, special: ['RealD 3D', '4K', 'Laser', 'HFR'] },
+			{ id: 3, seats: 183, rows: 12, screen_m2: 64, special: ['RealD 3D', 'Laser', 'HFR'] },
+			{ id: 4, seats: 64, rows: 10, screen_m2: 13, special: ['Laser', 'HFR'] },
+			{ id: 5, seats: 64, rows: 10, screen_m2: 13, special: ['Laser', 'HFR'] },
+			{ id: 6, seats: 83, rows: 10, screen_m2: 22, special: ['Laser', 'HFR'] },
+			{ id: 7, seats: 62, rows: 11, screen_m2: 13, special: ['Laser', 'HFR'] },
+			{ id: 8, seats: 63, rows: 10, screen_m2: 14, special: ['Laser', 'HFR'] },
+			{ id: 9, seats: 141, rows: 12, screen_m2: 41, special: ['RealD 3D', 'Laser', 'HFR'] },
+			{ id: 10, seats: 85, rows: 7, screen_m2: 19, special: ['RealD 3D', 'Laser', 'HFR'] },
+			{ id: 11, seats: 204, rows: 13, screen_m2: 70, special: ['RealD 3D', 'Laser', 'HFR', '4K'] },
+			{ id: 12, seats: 215, rows: 13, screen_m2: 66, special: ['RealD 3D', 'Laser', 'HFR', '4K'] }
 		]
 	},
 	{
@@ -37,6 +39,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		name: 'Artis International',
 		address: 'Schultergasse 5, 1010 Wien',
 		notes: 'OV-only',
+		hallInfoId: 112,
 		screens: [
 			{
 				id: 1,
@@ -60,37 +63,85 @@ export const cinemaLocations: CinemaLocation[] = [
 		},
 		name: 'Cineplexx Donau Zentrum',
 		address: 'Wagramerstraße 79, 1220 Wien',
-		total_screens: 13,
-		notes: '3 screens data unavailable',
+		hallInfoId: 245,
 		screens: [
+			{ id: 1, seats: 367, rows: 16, screen_m2: 226, special: ['IMAX', 'IMAX Immersive Sound'] },
+			{ id: 2, seats: 282, rows: 16, screen_m2: 124, special: ['Laser', 'HFR', 'Cinegold Luxury'] },
+			{ id: 3, seats: 108, rows: 8, screen_m2: 75, special: ['Cinegold Deluxe', '3D'] },
 			{
-				id: 1,
-				seats: 478,
-				rows: 16,
-				screen_m2: 219,
-				special: ['IMAX', 'IMAX 3D', 'IMAX Immersive Sound', 'Laser', 'HFR', 'Cinegold']
+				id: 4,
+				seats: 62,
+				rows: 7,
+				screen_m2: 38,
+				special: ['RealD 3D', 'Laser', 'HFR', 'Cinegold Deluxe']
 			},
 			{
-				id: 2,
-				seats: 390,
-				rows: 17,
+				id: 'Suite A',
+				seats: 30,
+				rows: 5,
+				screen_m2: 53,
+				special: ['Dolby 7.1', 'RealD 3D', 'Laser', 'HFR', 'Cinegold Suite', 'Cinegold Lovesuite']
+			},
+			{
+				id: 6,
+				seats: 189,
+				rows: 11,
+				screen_m2: 137,
+				special: [
+					'Dolby Atmos',
+					'RealD 3D',
+					'Laser',
+					'HFR',
+					'Cinegold Deluxe',
+					'Cinegold Suite',
+					'Cinegold Lovesuite'
+				]
+			},
+			{
+				id: 7,
+				seats: 248,
+				rows: 13,
 				screen_m2: 178,
-				special: ['4K', 'HFR', 'RealD 3D', 'Dolby Atmos', 'Cinegold']
+				special: [
+					'Dolby Atmos',
+					'RealD 3D',
+					'Laser',
+					'HFR',
+					'Cinegold Deluxe',
+					'Cinegold Suite',
+					'Cinegold Lovesuite'
+				]
 			},
 			{
-				id: 3,
-				seats: 384,
-				rows: 17,
-				screen_m2: 123,
-				special: ['Dolby Atmos', 'RealD 3D', 'Cinegold']
+				id: 'Suite B',
+				seats: 29,
+				rows: 5,
+				screen_m2: 45,
+				special: ['Dolby 7.1', 'RealD 3D', 'Laser', 'HFR', 'Cinegold Suite', 'Cinegold Lovesuite']
 			},
-			{ id: 4, seats: 270, rows: 13, screen_m2: 140, special: ['RealD 3D', 'Cinegold'] },
-			{ id: 5, seats: 172, rows: 9, screen_m2: 71, special: ['RealD 3D'] },
-			{ id: 6, seats: 154, rows: 11, screen_m2: 41, special: [] },
-			{ id: 7, seats: 144, rows: 11, screen_m2: 41, special: [] },
-			{ id: 8, seats: 103, rows: 10, screen_m2: 38, special: [] },
-			{ id: 9, seats: 88, rows: 8, screen_m2: 34, special: [] },
-			{ id: 10, seats: 78, rows: 8, screen_m2: 57, special: ['RealD 3D', 'Cinegold', 'OPERA'] }
+			{
+				id: 9,
+				seats: 105,
+				rows: 11,
+				screen_m2: 41,
+				special: ['Dolby 7.1', 'RealD 3D', 'Laser', 'HFR']
+			},
+			{
+				id: 10,
+				seats: 108,
+				rows: 9,
+				screen_m2: 61,
+				special: ['Dolby 7.1', 'RealD 3D', 'Laser', 'HFR', 'Cinegold']
+			},
+			{
+				id: 11,
+				seats: 109,
+				rows: 9,
+				screen_m2: 61,
+				special: ['Laser', 'Cinegold Deluxe', 'OPERA']
+			},
+			{ id: 12, seats: 84, rows: 8, screen_m2: 27, special: ['Laser', 'HFR'] },
+			{ id: 13, seats: 88, rows: 8, screen_m2: 34, special: ['Laser', 'HFR'] }
 		]
 	},
 	{
@@ -98,10 +149,11 @@ export const cinemaLocations: CinemaLocation[] = [
 		cineplexx: { id: 1004, shortName: 'Millennium', webSlug: 'Cineplexx-Millennium-City' },
 		name: 'Cineplexx Millennium City',
 		address: 'Handelskai, 1200 Wien',
+		hallInfoId: 135,
 		screens: [
 			{
 				id: 1,
-				seats: 585,
+				seats: 565,
 				rows: 23,
 				screen_m2: 256,
 				special: [
@@ -114,7 +166,8 @@ export const cinemaLocations: CinemaLocation[] = [
 					'Cinegold',
 					'Cinegold Deluxe',
 					'Cinegold Luxury',
-					'Cinegold Lounge'
+					'Cinegold Lounge',
+					'Infinity Vision'
 				]
 			},
 			{
@@ -122,70 +175,209 @@ export const cinemaLocations: CinemaLocation[] = [
 				seats: 322,
 				rows: 17,
 				screen_m2: 167,
-				special: ['Dolby Vision', 'Dolby 3D', 'Dolby Atmos', 'Laser', 'Cinegold']
+				special: [
+					'Dolby Vision',
+					'Laser',
+					'HFR',
+					'4K',
+					'Dolby 3D',
+					'Dolby Atmos',
+					'Cinegold',
+					'Infinity Vision'
+				]
 			},
 			{
 				id: 3,
-				seats: 296,
+				seats: 298,
 				rows: 18,
 				screen_m2: 130,
 				special: [
-					'RealD Ultimate Screen',
 					'Laser',
+					'HFR',
+					'4K',
 					'Dolby Atmos',
 					'RealD 3D',
 					'Cinegold',
-					'Cinegold Luxury'
+					'Cinegold Luxury',
+					'Infinity Vision'
 				]
 			},
-			{ id: 4, seats: 119, rows: 10, screen_m2: 65, special: ['RealD 3D', 'Laser', 'Cinegold'] },
-			{ id: 5, seats: 119, rows: 10, screen_m2: 65, special: ['Laser', 'Cinegold'] },
-			{ id: 6, seats: 119, rows: 10, screen_m2: 65, special: ['RealD 3D', 'Laser', 'Cinegold'] },
-			{ id: 7, seats: 104, rows: 10, screen_m2: 65, special: ['MX4D', 'RealD 3D', 'Laser', 'HFR'] },
-			{ id: 8, seats: 135, rows: 10, screen_m2: 65, special: ['RealD 3D', 'Laser', 'Cinegold'] },
+			{
+				id: 4,
+				seats: 119,
+				rows: 10,
+				screen_m2: 65,
+				special: ['RealD 3D', 'Laser', 'HFR', 'Cinegold']
+			},
+			{ id: 5, seats: 119, rows: 10, screen_m2: 65, special: ['Laser', 'HFR', 'Cinegold'] },
+			{
+				id: 6,
+				seats: 119,
+				rows: 10,
+				screen_m2: 65,
+				special: ['RealD 3D', 'Laser', 'HFR', 'Cinegold']
+			},
+			{ id: 7, seats: 99, rows: 10, screen_m2: 65, special: ['MX4D', 'RealD 3D', 'Laser', 'HFR'] },
+			{
+				id: 8,
+				seats: 135,
+				rows: 10,
+				screen_m2: 65,
+				special: ['RealD 3D', 'Laser', 'HFR', 'Cinegold']
+			},
 			{
 				id: 9,
 				seats: 178,
 				rows: 15,
 				screen_m2: 70,
-				special: ['RealD 3D', 'Laser', 'Cinegold', 'Cinegold Luxury', 'OPERA']
+				special: ['RealD 3D', 'Laser', 'HFR', 'Cinegold', 'Cinegold Luxury']
 			},
 			{
 				id: 10,
-				seats: 178,
+				seats: 174,
 				rows: 15,
 				screen_m2: 70,
-				special: ['RealD 3D', 'Laser', 'Cinegold', 'Cinegold Luxury']
+				special: ['RealD 3D', 'Laser', 'HFR', 'Cinegold', 'Cinegold Luxury']
 			},
 			{
 				id: 11,
-				seats: 178,
+				seats: 174,
 				rows: 15,
 				screen_m2: 70,
-				special: ['RealD 3D', 'Laser', 'Cinegold', 'Cinegold Luxury']
+				special: ['RealD 3D', 'Laser', 'HFR', 'Cinegold', 'Cinegold Luxury']
 			},
 			{
 				id: 12,
 				seats: 178,
 				rows: 15,
 				screen_m2: 70,
-				special: ['Laser', 'Cinegold', 'Cinegold Luxury']
+				special: ['Laser', 'HFR', 'Cinegold', 'Cinegold Luxury']
 			},
-			{ id: 13, seats: 135, rows: 10, screen_m2: 65, special: ['Laser', 'Cinegold'] }
+			{ id: 13, seats: 135, rows: 10, screen_m2: 65, special: ['Laser', 'HFR', 'Cinegold'] }
 		]
 	},
 	{
 		slug: 'scs',
 		name: 'Cineplexx Westfield SCS',
 		address: 'Westfield SCS, 2351 Wiener Neudorf',
-		notes: 'Screen data unavailable',
 		cineplexx: { id: 1010, shortName: 'SCS', webSlug: 'Cineplexx-Westfield-SCS' },
-		screens: []
+		hallInfoId: 545,
+		screens: [
+			{
+				id: 'IMAX',
+				seats: 227,
+				rows: 12,
+				screen_m2: 157,
+				special: [
+					'IMAX',
+					'IMAX 3D',
+					'IMAX Immersive Sound',
+					'Laser',
+					'4K',
+					'HFR',
+					'Cinegold',
+					'Cinegold Deluxe',
+					'Cinegold Luxury'
+				]
+			},
+			{
+				id: 'Unique',
+				seats: 251,
+				rows: 15,
+				screen_m2: 153,
+				special: [
+					'RealD Ultimate Screen',
+					'Dolby Atmos',
+					'RealD 3D',
+					'Laser',
+					'4K',
+					'HFR',
+					'Cinegold',
+					'Cinegold Deluxe',
+					'Cinegold Luxury',
+					'Infinity Vision'
+				]
+			},
+			{
+				id: 3,
+				seats: 268,
+				rows: 14,
+				screen_m2: 149,
+				special: [
+					'RealD Ultimate Screen',
+					'Dolby Atmos',
+					'RealD 3D',
+					'Laser',
+					'4K',
+					'HFR',
+					'Cinegold Deluxe',
+					'Cinegold Luxury',
+					'Infinity Vision'
+				]
+			},
+			{
+				id: 4,
+				seats: 112,
+				rows: 10,
+				screen_m2: 51,
+				special: ['Dolby Atmos', 'RealD 3D', 'Laser', 'HFR', 'Cinegold', 'Cinegold Deluxe']
+			},
+			{
+				id: 5,
+				seats: 116,
+				rows: 10,
+				screen_m2: 51,
+				special: ['Dolby Atmos', 'RealD 3D', 'Laser', '4K', 'HFR', 'Cinegold', 'Cinegold Deluxe']
+			},
+			{
+				id: 6,
+				seats: 116,
+				rows: 10,
+				screen_m2: 51,
+				special: ['Dolby Atmos', 'RealD 3D', 'Laser', 'HFR', 'Cinegold', 'Cinegold Deluxe']
+			},
+			{
+				id: 7,
+				seats: 112,
+				rows: 10,
+				screen_m2: 51,
+				special: ['Dolby Atmos', 'RealD 3D', 'Laser', 'HFR', 'Cinegold', 'Cinegold Deluxe']
+			},
+			{
+				id: 'Suite A',
+				seats: 22,
+				rows: 4,
+				screen_m2: 32,
+				special: ['Dolby 7.1', 'RealD 3D', 'Laser', 'HFR', 'Cinegold Suite', 'Cinegold Lovesuite']
+			},
+			{
+				id: 'Suite B',
+				seats: 22,
+				rows: 4,
+				screen_m2: 32,
+				special: ['Dolby 7.1', 'RealD 3D', 'Laser', 'HFR', 'Cinegold Suite', 'Cinegold Lovesuite']
+			},
+			{
+				id: 'Suite C',
+				seats: 22,
+				rows: 4,
+				screen_m2: 32,
+				special: ['Dolby 7.1', 'Laser', 'HFR', 'Cinegold Suite', 'Cinegold Lovesuite']
+			},
+			{
+				id: 'Suite D',
+				seats: 22,
+				rows: 4,
+				screen_m2: 32,
+				special: ['Dolby 7.1', 'Laser', 'HFR', 'Cinegold Suite', 'Cinegold Lovesuite']
+			}
+		]
 	},
 	{
 		slug: 'auhof',
 		name: 'Cineplexx Wien Auhof',
 		address: 'Albert-Schweitzer-Gasse 6, 1140 Wien',
+		hallInfoId: 241,
 		screens: [
 			{ id: 1, seats: 277, rows: 16, screen_m2: 92, special: ['RealD 3D'] },
 			{ id: 2, seats: 261, rows: 15, screen_m2: 81, special: ['RealD 3D'] },
@@ -200,6 +392,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		slug: 'wienerberg',
 		name: 'Cineplexx Wienerberg',
 		address: 'Wienerbergstraße 11, 1100 Wien',
+		hallInfoId: 342,
 		screens: [
 			{
 				id: 1,
@@ -271,6 +464,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		name: 'Urania Kino',
 		address: 'Uraniastraße 1, 1010 Wien',
 		notes: 'Single-screen arthouse, cultural/documentary focus',
+		hallInfoId: 264,
 		screens: [{ id: 'Großer Saal', seats: 268, rows: 11, screen_m2: 36, special: [] }]
 	},
 	{
@@ -278,6 +472,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		name: 'Village Cinema Wien Mitte',
 		address: 'Landstraßer Hauptstraße 2a, 1030 Wien',
 		notes: 'Screen sizes for Säle 1-9 not published',
+		hallInfoId: 362,
 		screens: [
 			{ id: 1, seats: 117, screen_m2: null, special: ['RealD 3D', 'Laser', 'HFR'] },
 			{ id: 2, seats: 123, screen_m2: null, special: ['RealD 3D', 'Laser', 'HFR'] },

@@ -13,6 +13,7 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"deploy": "pnpm run build && wrangler deploy",
+		"check:halls": "node scripts/check-halls.ts",
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {
