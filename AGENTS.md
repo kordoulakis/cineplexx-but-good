@@ -10,6 +10,7 @@ pnpm dev            # dev server
 pnpm check          # wrangler types + svelte-check — run before considering a task done
 pnpm lint           # prettier --check + eslint
 pnpm format         # prettier --write
+pnpm check:halls    # hall data in cinemas.ts vs live seat plans (hits Cineplexx, ~1 min)
 pnpm build          # production build
 pnpm preview        # build, then wrangler dev
 pnpm deploy         # build and deploy to Cloudflare Workers — never run without being asked
@@ -22,9 +23,10 @@ No test framework is configured (no vitest/jest/playwright, no `*.test.ts` files
 - `src/routes/` — pages: `+page.svelte` (home schedule with three views: by cinema, by movie, now & soon), `cinemas/`, `cinemas/[slug]/` (location + showtimes), `movies/[id]/` (film detail). `movies/+server.ts` only 308-redirects the old `/movies` page to `/?view=movies`. The API routes are `api/movies/+server.ts` (schedules) and `api/seats/+server.ts` (seat counts).
 - `src/lib/components/` — feature components; `src/lib/components/ui/` — shadcn-svelte primitives, each with an `index.ts` barrel (regenerate via `components.json` config, don't hand-edit primitives if avoidable).
 - `src/lib/models/` — shared interfaces/types, one per file, grouped by domain (`movie/`, `cinema/`, `filter/`, `api/`); `index.ts` barrel re-exports all of them.
-- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `seatPlan.ts` (seat counting), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
+- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `seatPlan.ts` (seat counting), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`, `halls.ts` (session `screenName` → hall in `cinemas.ts`).
 - `src/lib/state/` — rune-based client state (`*.svelte.ts`): `schedule.svelte.ts` (per-date cache + `ScheduleResource`), `seats.svelte.ts` (seat counts, loaded in view), `homeFilters.svelte.ts`, `detailParams.svelte.ts`, `urlSync.svelte.ts`, `clock.svelte.ts`, `navigation.svelte.ts`, `cinemaPreference.ts`.
 - `src/lib/server/cineplexx.ts` — upstream fetch + mapping (server only).
+- `scripts/check-halls.ts` — local drift check for hall data (see "Hall data").
 - `src/lib/data/cinemas.ts` — single source of cinema data: `cinemaLocations` (all Vienna Cineplexx sites, screens/seats) and, derived from it, `cinemas` (the four with showtimes, in `SCHEDULE_ORDER`) plus lookup helpers.
 
 ## Dates
@@ -42,6 +44,12 @@ The client (`schedule.svelte.ts`) caches per date with in-flight dedupe and stal
 `src/routes/api/seats/+server.ts` takes `?ids=` (1–24 session ids, `{cinemaId}-{sessionId}` as in `TrimmedSession.id`, known cinemas only, else 400) and calls `fetchSeatCount` for each, 4 at a time. Upstream is `https://app.cineplexx.at/api/v1/seat-plan/{cinemaId}/{sessionId}` (no auth, ~90 KB, sent `no-store`), reduced to `{ free, total }` by `countSeats` in `src/lib/utils/seatPlan.ts`: seat `status` 0 = free, 1 = sold, 3 = wheelchair space (left out of both counts), anything else counts as taken. Failed lookups come back as `null`. Counts are cached 5 min (edge, per-isolate memory, and the client).
 
 The client (`seats.svelte.ts`) looks a session up only when its bookable showtime scrolls into view (`watchSeats` attachment + one shared `IntersectionObserver`), batching ids queued within 150 ms into one request, one batch at a time. `SeatsLeft.svelte` renders the count.
+
+## Hall data
+
+Screens/seats in `cinemas.ts` are hand-maintained; Cineplexx has no hall endpoint. `resolveScreen` (`src/lib/utils/halls.ts`) maps a session's `screenName` to a hall: a number (`Saal 3`, `1 ULTIMATE`) matches `Screen.id`; a name matches a string id (`'Suite A'`) or the one screen whose `special` lists it (`IMAX`, `MX4D`). Upstream names don't always carry the hall type (Millennium's Ultimate screen 3 is just `Saal 3`).
+
+`pnpm check:halls [--days N]` samples up to 3 seat plans per hall over the next N days (default 7), compares the most common seat count (`describeHall` in `seatPlan.ts`, wheelchair spaces excluded) with `cinemas.ts`, and prints ready-to-paste entries for unmapped halls. Exit 1 on drift, 2 if only lookups failed. It runs on Node's type stripping, so it and everything it imports must avoid `$lib` runtime imports (type-only imports are fine). `svelte.config.js` adds `scripts/` to the type-checked files.
 
 ## Session tags (OV/OmU, formats, language, availability)
 

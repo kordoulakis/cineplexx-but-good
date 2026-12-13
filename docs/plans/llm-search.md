@@ -146,9 +146,10 @@ client navigates to) or `{ error }`.
 
 ## Dependencies / open items
 
-- **Hall resolver**: being built in the drift-check session on branch
-  `claude/eager-lovelace-l0340k` (`src/lib/utils/halls.ts`). Start from that branch, or build it per
-  Phase 1 step 1 if it isn't there.
+- **Hall resolver**: done — `resolveScreen` in `src/lib/utils/halls.ts` on branch
+  `claude/eager-lovelace-l0340k` (no alias map needed: named halls match a string id or the one screen
+  whose `special` lists the name). Run `pnpm check:halls` first; the hall data is badly out of date
+  (Donau Zentrum numbering, all of SCS), and `ULTIMATE` derivation depends on it being right.
 - **Data gaps** the resolver will hit: SCS has no `screens` in `cinemas.ts`; Donau Zentrum's suites
   aren't listed. Until filled in, fall back to screen-name matching for those.
 - **Gemini API key**: the user needs to create one and set the secret before Phase 3 can be tried.

@@ -45,6 +45,7 @@ pnpm preview    # build, then preview via wrangler dev
 pnpm check      # wrangler types + svelte-check
 pnpm lint       # prettier + eslint
 pnpm format     # prettier --write
+pnpm check:halls  # compare hall data in cinemas.ts with live seat plans
 pnpm deploy     # build and deploy to Cloudflare Workers
 ```
 
