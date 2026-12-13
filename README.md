@@ -47,7 +47,17 @@ pnpm lint       # prettier + eslint
 pnpm format     # prettier --write
 pnpm check:halls  # compare hall data in cinemas.ts with live seat plans
 pnpm deploy     # build and deploy to Cloudflare Workers
+pnpm deploy:preview  # build and deploy a Worker Preview named after the current git branch
 ```
+
+### Previews
+
+Every push to a branch other than `main` is built by Workers Builds and deployed as a
+[Worker Preview](https://developers.cloudflare.com/workers/previews/) (`wrangler preview`).
+The Preview URL is `<branch>-cineplexx-but-good.<subdomain>.workers.dev`, and Cloudflare posts it on
+the pull request. Previews don't inherit production vars, bindings or secrets: put Preview settings in
+the `previews` block of `wrangler.jsonc`, and Preview secrets in the base config with
+`pnpm wrangler preview base-config secret put <NAME>`.
 
 ## License
 
