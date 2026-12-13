@@ -9,8 +9,19 @@
 		"directory": ".svelte-kit/cloudflare"
 	},
 	"workers_dev": true,
+	// Serve Worker Previews (and version URLs) on workers.dev:
+	// <branch>-cineplexx-but-good.<subdomain>.workers.dev
 	"preview_urls": true,
 	"observability": {
 		"enabled": true
+	},
+	// Worker Previews (`wrangler preview`, run by Workers Builds for non-main branches).
+	// Previews don't inherit production vars or bindings: anything a Preview needs goes here,
+	// and secrets go in the Previews base config (`wrangler preview base-config secret put`).
+	// https://developers.cloudflare.com/workers/previews/configuration/
+	"previews": {
+		"observability": {
+			"enabled": true
+		}
 	}
 }

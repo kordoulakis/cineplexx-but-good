@@ -14,6 +14,7 @@ pnpm check:halls    # hall data in cinemas.ts vs live seat plans (hits Cineplexx
 pnpm build          # production build
 pnpm preview        # build, then wrangler dev
 pnpm deploy         # build and deploy to Cloudflare Workers — never run without being asked
+pnpm deploy:preview # build and deploy a Worker Preview for the current branch — never run without being asked
 ```
 
 No test framework is configured (no vitest/jest/playwright, no `*.test.ts` files). `pnpm check` and `pnpm lint` are the only verification available — run both after changes.
@@ -71,3 +72,4 @@ Svelte 5 runes only — no store library. Long-lived state lives in classes with
 - Full TypeScript. Tabs, single quotes, no trailing commas, printWidth 100 (`.prettierrc`), `prettier-plugin-svelte` + `prettier-plugin-tailwindcss` for class sorting.
 - ESLint flat config (`eslint.config.js`).
 - Cloudflare: `wrangler.jsonc`, `@sveltejs/adapter-cloudflare`, `nodejs_compat`. Don't hand-edit `.svelte-kit/` output.
+- Branch previews are Worker Previews (Workers Builds runs `wrangler preview` on non-`main` branches). Previews don't inherit production vars/bindings: when you add a var or binding at the top level of `wrangler.jsonc`, add it to the `previews` block too (or decide it shouldn't exist on previews), and a new secret also needs `wrangler preview base-config secret put`.
