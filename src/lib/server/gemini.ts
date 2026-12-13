@@ -15,6 +15,10 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-flash-lite-latest';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 // Flash-Lite answers in about a second; the margin covers a slow moment, not a slow model.
 const TIMEOUT_MS = 10000;
+/** Pause before the one retry. */
+const RETRY_DELAY_MS = 500;
+/** A retry only starts if at least this much of the deadline is left. */
+const MIN_RETRY_MS = 3000;
 
 export class GeminiError extends Error {
 	constructor(
@@ -32,15 +36,21 @@ interface GenerateOptions {
 	prompt: string;
 	/** OpenAPI-subset schema the response must follow (Gemini `responseSchema`). */
 	schema: object;
+	/** Epoch ms by which the answer must be in: each attempt is cut short to fit. */
+	deadline?: number;
+	/** Retry once on 429 / 5xx when time allows (default true). */
+	retry?: boolean;
 }
 
 interface GenerateResponse {
 	candidates?: { content?: { parts?: { text?: string }[] } }[];
 }
 
-async function request({ apiKey, model, system, prompt, schema }: GenerateOptions) {
+async function request({ apiKey, model, system, prompt, schema, deadline }: GenerateOptions) {
+	const timeout = Math.min(TIMEOUT_MS, (deadline ?? Infinity) - Date.now());
+	if (timeout <= 0) throw new GeminiError('Gemini timed out');
 	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+	const timer = setTimeout(() => controller.abort(), timeout);
 	try {
 		const response = await fetch(
 			`${API}/${encodeURIComponent(model ?? DEFAULT_GEMINI_MODEL)}:generateContent`,
@@ -84,15 +94,22 @@ async function request({ apiKey, model, system, prompt, schema }: GenerateOption
 	}
 }
 
-/** Generate JSON matching `schema` and parse it. Retries once on 429 / 5xx. */
+/**
+ * Generate JSON matching `schema` and parse it. Retries once on 429 / 5xx,
+ * unless `retry` is false or too little of the `deadline` is left.
+ */
 export async function generateJson(options: GenerateOptions): Promise<unknown> {
 	let text: string;
 	try {
 		text = await request(options);
 	} catch (err) {
 		const status = err instanceof GeminiError ? err.status : undefined;
-		if (status === undefined || (status !== 429 && status < 500)) throw err;
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		const retryable = status !== undefined && (status === 429 || status >= 500);
+		const timeLeft = (options.deadline ?? Infinity) - Date.now();
+		if (!retryable || options.retry === false || timeLeft < RETRY_DELAY_MS + MIN_RETRY_MS) {
+			throw err;
+		}
+		await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
 		text = await request(options);
 	}
 	try {

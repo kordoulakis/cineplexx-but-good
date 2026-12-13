@@ -1,10 +1,11 @@
 /**
- * A whole day's schedule (every cinema), as served by `/api/movies` and used by
- * `/api/ask` to see which films are showing. One cinema failing doesn't fail the
- * day; fully successful days are kept in a small per-isolate memory cache.
+ * A day's schedule, as served by `/api/movies` and used by `/api/ask` to see
+ * which films are showing. One cinema failing doesn't fail the day; successful
+ * cinema-days are kept in a small per-isolate memory cache shared by both.
  */
 import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
-import { cinemas } from '$lib/data/cinemas';
+import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
+import { allCinemaKeys, getScheduleCinema } from '$lib/data/cinemas';
 import { daysBetween, viennaToday } from '$lib/utils/dates';
 import { fetchCinemaMovies } from './cineplexx';
 
@@ -18,42 +19,49 @@ export function scheduleTtl(date: string): number {
 }
 
 // Complements the edge cache on the upstream fetches; both are best-effort and safe to lose.
-const MAX_ENTRIES = 64;
-const memoryCache = new Map<string, { expires: number; schedules: CinemaSchedules }>();
+// Keyed by `date:cinema`, so a search that needs one cinema doesn't fetch all four.
+const MAX_ENTRIES = 256;
+const memoryCache = new Map<string, { expires: number; movies: TrimmedMovie[] }>();
 
-function remember(date: string, schedules: CinemaSchedules, ttlSeconds: number) {
+function remember(key: string, movies: TrimmedMovie[], ttlSeconds: number) {
 	if (memoryCache.size >= MAX_ENTRIES) {
 		const oldest = memoryCache.keys().next().value;
 		if (oldest !== undefined) memoryCache.delete(oldest);
 	}
-	memoryCache.set(date, { expires: Date.now() + ttlSeconds * 1000, schedules });
+	memoryCache.set(key, { expires: Date.now() + ttlSeconds * 1000, movies });
 }
 
-/** Every cinema's movies for a (validated) YYYY-MM-DD date; `allOk` is false if any cinema failed. */
+/**
+ * The given cinemas' movies for a (validated) YYYY-MM-DD date (all cinemas by
+ * default); `allOk` is false if any of them failed. Failures are never cached.
+ */
 export async function loadDaySchedules(
-	date: string
+	date: string,
+	cinemaKeys: readonly string[] = allCinemaKeys
 ): Promise<{ schedules: CinemaSchedules; allOk: boolean }> {
-	const cached = memoryCache.get(date);
-	if (cached && cached.expires > Date.now()) return { schedules: cached.schedules, allOk: true };
-
 	const ttl = scheduleTtl(date);
 	const responses = await Promise.all(
-		cinemas.map(async (cinema) => {
+		cinemaKeys.map(async (key) => {
+			const cacheKey = `${date}:${key}`;
+			const cached = memoryCache.get(cacheKey);
+			if (cached && cached.expires > Date.now()) {
+				return [key, { ok: true, data: cached.movies }] as const;
+			}
+			const cinema = getScheduleCinema(key);
 			try {
+				if (!cinema) throw new Error(`Unknown cinema ${key}`);
 				const data = await fetchCinemaMovies(cinema.id, date, ttl);
-				return [cinema.key, { ok: true, data }] as const;
+				remember(cacheKey, data, ttl);
+				return [key, { ok: true, data }] as const;
 			} catch (err) {
 				console.error(
-					`Error fetching cinema ${cinema.name}:`,
+					`Error fetching cinema ${cinema?.name ?? key}:`,
 					err instanceof Error ? err.message : err
 				);
-				return [cinema.key, { ok: false, error: 'Failed to load showtimes' }] as const;
+				return [key, { ok: false, error: 'Failed to load showtimes' }] as const;
 			}
 		})
 	);
 	const schedules: CinemaSchedules = Object.fromEntries(responses);
-	const allOk = responses.every(([, result]) => result.ok);
-	// Never let a (partial) failure be cached: the next request should try again.
-	if (allOk) remember(date, schedules, ttl);
-	return { schedules, allOk };
+	return { schedules, allOk: responses.every(([, result]) => result.ok) };
 }

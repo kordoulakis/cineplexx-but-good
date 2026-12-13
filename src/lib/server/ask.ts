@@ -107,11 +107,13 @@ const MAX_QUERY_LENGTH = 100;
  * Validate the model's answer and turn it into home-page filters. Unknown
  * cinemas/formats and unselectable dates are dropped, ranges are capped at
  * MAX_RANGE_DAYS, and clauses that all ask for the same formats collapse into
- * plain `cinemas` + `techs` so simple requests give simple URLs.
+ * plain `cinemas` + `techs` so simple requests give simple URLs. `showOnlyOv`
+ * and `cinemas` are the visitor's current settings, kept when the request
+ * doesn't mention a language or a cinema.
  */
 export function answerToFilters(
 	answer: unknown,
-	{ today, showOnlyOv }: { today: string; showOnlyOv: boolean }
+	{ today, showOnlyOv, cinemas }: { today: string; showOnlyOv: boolean; cinemas: string[] }
 ): FilterState {
 	const a = isRecord(answer) ? answer : {};
 
@@ -141,7 +143,8 @@ export function answerToFilters(
 	const state: FilterState = {
 		date: from,
 		dateTo,
-		cinemas: [],
+		// Known keys only, in schedule order.
+		cinemas: allCinemaKeys.filter((key) => cinemas.includes(key)),
 		techs: globalTechs,
 		where: [],
 		showOnlyOv: typeof a.ov === 'boolean' ? a.ov : showOnlyOv,
@@ -169,16 +172,29 @@ export function filtersToParams(state: FilterState, today: string): URLSearchPar
 /** Films showing on the filter's days at its cinemas (one entry per film, main title first). */
 async function showingFilms(state: FilterState): Promise<TitleCandidate[]> {
 	const dates = state.dateTo ? dateRange(state.date, state.dateTo) : [state.date];
-	const days = await Promise.all(dates.map((date) => loadDaySchedules(date)));
 	const cinemaKeys =
 		state.where.length > 0
 			? clauseCinemas(state.where)
 			: state.cinemas.length > 0
 				? state.cinemas
 				: allCinemaKeys;
+	// Only the cinemas searched: a one-cinema week is 7 upstream requests, not 28.
+	const days = await Promise.all(dates.map((date) => loadDaySchedules(date, cinemaKeys)));
 	return mergeMoviesBySlug(mergeScheduleDays(days.map((day) => day.schedules)), cinemaKeys).map(
 		(movie) => ({ title: movie.title, originalTitle: movie.titleOriginalCalculated })
 	);
+}
+
+/** Longest wait for the listings: past it, the title is left as the model understood it. */
+const LISTINGS_TIMEOUT_MS = 5000;
+
+/** `promise`'s value, or `fallback` once `ms` have passed. */
+function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<T>((resolve) => {
+		timer = setTimeout(() => resolve(fallback), Math.max(0, ms));
+	});
+	return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 export const PICK_TITLE_SYSTEM_PROMPT = `You are given a cinema-goer's request and the list of films currently showing. Return the title (exactly as listed, before any parentheses) of the film the request refers to, allowing for typos, translations between German and English titles, abbreviations and partial titles. Return null if no listed film plausibly matches. Never return a title that isn't in the list.`;
@@ -198,22 +214,26 @@ export interface TitleResolution {
  * Make the title query point at a film that is actually showing: keep it if the
  * normal search already finds one, fix typos by fuzzy matching in code, and only
  * when that fails ask the model (`pick`) to choose from the real list. Falls back
- * to the query as given.
+ * to the query as given, including when the listings don't load by `deadline`
+ * (epoch ms).
  */
 export async function resolveTitle(
 	text: string,
 	state: FilterState,
-	pick: (system: string, prompt: string, schema: object) => Promise<unknown>
+	pick: (system: string, prompt: string, schema: object) => Promise<unknown>,
+	deadline = Infinity
 ): Promise<TitleResolution> {
 	const from = state.query;
 	if (!from) return { method: 'none', from, to: from };
 
-	let films: TitleCandidate[];
-	try {
-		films = (await showingFilms(state)).slice(0, MAX_PICK_CANDIDATES);
-	} catch {
-		films = [];
-	}
+	const wait = Math.min(LISTINGS_TIMEOUT_MS, deadline - Date.now());
+	const films = (
+		await within(
+			showingFilms(state).catch((): TitleCandidate[] => []),
+			wait,
+			[]
+		)
+	).slice(0, MAX_PICK_CANDIDATES);
 	if (films.length === 0) return { method: 'no-listings', from, to: from };
 
 	const match = matchTitle(from, films);

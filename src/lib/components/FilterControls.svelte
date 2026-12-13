@@ -25,6 +25,8 @@
 
 	// Natural-language ("AI") search: an input mode only, so it isn't kept in the URL.
 	const AI_MAX_LENGTH = 200;
+	// The server answers within ~20 s even when Gemini is slow; this covers the network on top.
+	const AI_TIMEOUT_MS = 25000;
 	let aiMode = $state(false);
 	let aiText = $state('');
 	let aiPending = $state(false);
@@ -58,11 +60,17 @@
 		aiController = controller;
 		aiPending = true;
 		aiError = null;
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			controller.abort();
+		}, AI_TIMEOUT_MS);
 		try {
 			const response = await fetch('/api/ask', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ text, showOnlyOv: filters.showOnlyOv }),
+				// The current OV setting and cinemas apply unless the text says otherwise.
+				body: JSON.stringify({ text, showOnlyOv: filters.showOnlyOv, cinemas: filters.cinemas }),
 				signal: controller.signal
 			});
 			const body = (await response.json().catch(() => ({}))) as {
@@ -71,8 +79,12 @@
 				/** Model answers, only sent on local dev and preview deploys. */
 				debug?: unknown;
 			};
+			clearTimeout(timer);
 			if (body.debug) console.log('[AI search]', text, body.debug);
-			if (controller.signal.aborted) return;
+			if (controller.signal.aborted) {
+				if (timedOut) aiError = 'AI search didn’t respond. Please try again.';
+				return;
+			}
 			if (!response.ok || typeof body.params !== 'string') {
 				aiError = body.error ?? 'AI search didn’t work this time.';
 				return;
@@ -85,8 +97,11 @@
 			await tick();
 			filters.armAutoNext();
 		} catch {
-			if (!controller.signal.aborted) aiError = 'AI search didn’t respond. Please try again.';
+			if (timedOut || !controller.signal.aborted) {
+				aiError = 'AI search didn’t respond. Please try again.';
+			}
 		} finally {
+			clearTimeout(timer);
 			if (aiController === controller) {
 				aiPending = false;
 				aiController = null;

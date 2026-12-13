@@ -15,6 +15,15 @@ import { toQueryString } from '$lib/utils/urlState';
 
 const MAX_TEXT_LENGTH = 200;
 
+/**
+ * Time budget for one search, from the first model call to the answer. The
+ * first call gets most of it; title resolution (listings, then maybe a second
+ * call) only what's left, and is skipped when nothing is.
+ */
+const DEADLINE_MS = 20000;
+/** The optional title-pick call never gets more than this. */
+const PICK_TIMEOUT_MS = 6000;
+
 /** The Worker's name, as it appears in its preview URLs (`<version>-<name>.<account>.workers.dev`). */
 const WORKER_NAME = 'cineplexx-but-good';
 
@@ -33,9 +42,9 @@ function isDebugHost(url: URL): boolean {
 }
 
 /**
- * Natural-language search: `POST { text, showOnlyOv? }` → `{ params }`, a query
- * string for the home page. `showOnlyOv` is the visitor's current OV setting,
- * kept when the text doesn't mention a language.
+ * Natural-language search: `POST { text, showOnlyOv?, cinemas? }` → `{ params }`,
+ * a query string for the home page. `showOnlyOv` and `cinemas` are the visitor's
+ * current settings, kept when the text doesn't mention a language or a cinema.
  */
 export const POST: RequestHandler = async ({ request, url, platform, getClientAddress }) => {
 	let body: unknown;
@@ -44,7 +53,11 @@ export const POST: RequestHandler = async ({ request, url, platform, getClientAd
 	} catch {
 		return fail('Expected a JSON body', 400);
 	}
-	const { text: rawText, showOnlyOv } = (body ?? {}) as { text?: unknown; showOnlyOv?: unknown };
+	const {
+		text: rawText,
+		showOnlyOv,
+		cinemas
+	} = (body ?? {}) as { text?: unknown; showOnlyOv?: unknown; cinemas?: unknown };
 	const text = typeof rawText === 'string' ? rawText.trim() : '';
 	if (!text || text.length > MAX_TEXT_LENGTH) {
 		return fail(`text must be 1–${MAX_TEXT_LENGTH} characters`, 400);
@@ -72,23 +85,34 @@ export const POST: RequestHandler = async ({ request, url, platform, getClientAd
 			: DEFAULT_GEMINI_MODEL;
 
 	const today = viennaToday();
+	const deadline = Date.now() + DEADLINE_MS;
 	try {
 		const answer = await generateJson({
 			apiKey,
 			model,
 			system: ASK_SYSTEM_PROMPT,
 			prompt: buildAskPrompt(text, today),
-			schema: ASK_RESPONSE_SCHEMA
+			schema: ASK_RESPONSE_SCHEMA,
+			deadline
 		});
 		const filters = answerToFilters(answer, {
 			today,
-			showOnlyOv: typeof showOnlyOv === 'boolean' ? showOnlyOv : true
+			showOnlyOv: typeof showOnlyOv === 'boolean' ? showOnlyOv : true,
+			cinemas: Array.isArray(cinemas) ? cinemas.filter((c) => typeof c === 'string') : []
 		});
 
 		// Point the title at a film that's actually showing (typos, partial or translated titles).
-		const title = await resolveTitle(text, filters, async (system, prompt, schema) => {
+		const pick = async (system: string, prompt: string, schema: object) => {
 			try {
-				return await generateJson({ apiKey, model, system, prompt, schema });
+				return await generateJson({
+					apiKey,
+					model,
+					system,
+					prompt,
+					schema,
+					deadline: Math.min(deadline, Date.now() + PICK_TIMEOUT_MS),
+					retry: false
+				});
 			} catch (err) {
 				// Not fatal: the search goes ahead with the title as first understood.
 				console.error(
@@ -97,7 +121,8 @@ export const POST: RequestHandler = async ({ request, url, platform, getClientAd
 				);
 				return null;
 			}
-		});
+		};
+		const title = await resolveTitle(text, filters, pick, deadline);
 		filters.query = title.to;
 
 		const params = toQueryString(filtersToParams(filters, today));
