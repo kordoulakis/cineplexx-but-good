@@ -81,3 +81,4 @@ The key is the Wrangler secret `GEMINI_API_KEY` (`wrangler secret put GEMINI_API
 - ESLint flat config (`eslint.config.js`).
 - Cloudflare: `wrangler.jsonc`, `@sveltejs/adapter-cloudflare`, `nodejs_compat`. Don't hand-edit `.svelte-kit/` output.
 - Branch previews are Worker Previews (Workers Builds runs `wrangler preview` on non-`main` branches). Previews don't inherit production vars/bindings: when you add a var or binding at the top level of `wrangler.jsonc`, add it to the `previews` block too (or decide it shouldn't exist on previews), and a new secret also needs `wrangler preview base-config secret put`.
+- Pull requests: no session links (`https://claude.ai/code/session_…`) and no "Generated with/by Claude Code" footers in PR titles, descriptions or comments.
