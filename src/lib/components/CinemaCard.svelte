@@ -5,6 +5,7 @@
 	import ArmchairIcon from '@lucide/svelte/icons/armchair';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import ImagesIcon from '@lucide/svelte/icons/images';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import MaximizeIcon from '@lucide/svelte/icons/maximize';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
@@ -114,6 +115,20 @@
 		</a>
 	{/if}
 
+	{#if cinema.hallInfoId}
+		<a
+			href={hallInfoUrl(cinema.hallInfoId)}
+			target="_blank"
+			rel="noopener noreferrer external"
+			class="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-primary hover:underline"
+		>
+			<ImagesIcon class="size-4" aria-hidden="true" />
+			Hall photos &amp; seat maps
+			<ExternalLinkIcon class="size-3 opacity-60" aria-hidden="true" />
+			<span class="sr-only">(opens cineplexx.at in a new tab)</span>
+		</a>
+	{/if}
+
 	{#if cinema.screens.length > 0}
 		{#if onToggle}
 			<button
@@ -175,18 +190,6 @@
 				<p class="pt-1 text-center text-xs text-muted-foreground italic">
 					+ {cinema.total_screens - cinema.screens.length} more (data unavailable)
 				</p>
-			{/if}
-			{#if cinema.hallInfoId}
-				<a
-					href={hallInfoUrl(cinema.hallInfoId)}
-					target="_blank"
-					rel="noopener noreferrer external"
-					class="inline-flex w-fit items-center gap-1.5 self-center pt-1 text-sm text-muted-foreground transition-colors hover:text-primary"
-				>
-					Hall photos &amp; seat maps on cineplexx.at
-					<ExternalLinkIcon class="size-3 opacity-60" aria-hidden="true" />
-					<span class="sr-only">(opens in a new tab)</span>
-				</a>
 			{/if}
 		</div>
 	{/if}
