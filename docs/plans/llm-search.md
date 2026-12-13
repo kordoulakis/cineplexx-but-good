@@ -1,6 +1,6 @@
 # Plan: natural-language ("AI") search
 
-Status: planned, not started. Written so a fresh session can pick it up.
+Status: implemented (see AGENTS.md, "Natural-language search"). Kept for the reasoning behind it.
 
 ## Goal
 

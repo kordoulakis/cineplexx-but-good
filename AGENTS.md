@@ -19,12 +19,12 @@ No test framework is configured (no vitest/jest/playwright, no `*.test.ts` files
 
 ## Structure
 
-- `src/routes/` — pages: `+page.svelte` (home schedule with three views: by cinema, by movie, now & soon), `cinemas/`, `cinemas/[slug]/` (location + showtimes), `movies/[id]/` (film detail). `movies/+server.ts` only 308-redirects the old `/movies` page to `/?view=movies`. The API routes are `api/movies/+server.ts` (schedules) and `api/seats/+server.ts` (seat counts).
+- `src/routes/` — pages: `+page.svelte` (home schedule with three views: by cinema, by movie, now & soon), `cinemas/`, `cinemas/[slug]/` (location + showtimes), `movies/[id]/` (film detail). `movies/+server.ts` only 308-redirects the old `/movies` page to `/?view=movies`. The API routes are `api/movies/+server.ts` (schedules), `api/seats/+server.ts` (seat counts) and `api/ask/+server.ts` (natural-language search).
 - `src/lib/components/` — feature components; `src/lib/components/ui/` — shadcn-svelte primitives, each with an `index.ts` barrel (regenerate via `components.json` config, don't hand-edit primitives if avoidable).
 - `src/lib/models/` — shared interfaces/types, one per file, grouped by domain (`movie/`, `cinema/`, `filter/`, `api/`); `index.ts` barrel re-exports all of them.
-- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `seatPlan.ts` (seat counting), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
+- `src/lib/utils/` — pure, framework-free helpers: `dates.ts` (Vienna-pinned dates), `sessionTags.ts` (tag interpretation), `halls.ts` (screen name → hall in `cinemas.ts`), `seatPlan.ts` (seat counting), `sessions.ts`, `filters.ts`, `schedule.ts` (view filtering/sorting), `urlState.ts`, `ratings.ts`, `cinemaStats.ts`, `slug.ts`.
 - `src/lib/state/` — rune-based client state (`*.svelte.ts`): `schedule.svelte.ts` (per-date cache + `ScheduleResource`), `seats.svelte.ts` (seat counts, loaded in view), `homeFilters.svelte.ts`, `detailParams.svelte.ts`, `urlSync.svelte.ts`, `clock.svelte.ts`, `navigation.svelte.ts`, `cinemaPreference.ts`.
-- `src/lib/server/cineplexx.ts` — upstream fetch + mapping (server only).
+- `src/lib/server/` — server only: `cineplexx.ts` (upstream fetch + mapping), `gemini.ts` (Gemini client), `ask.ts` (AI-search prompt, schema and output validation).
 - `src/lib/data/cinemas.ts` — single source of cinema data: `cinemaLocations` (all Vienna Cineplexx sites, screens/seats) and, derived from it, `cinemas` (the four with showtimes, in `SCHEDULE_ORDER`) plus lookup helpers.
 
 ## Dates
@@ -48,7 +48,7 @@ The client (`seats.svelte.ts`) looks a session up only when its bookable showtim
 All interpretation of raw Cineplexx tags lives in `src/lib/utils/sessionTags.ts` and runs once, server-side, in `mapSession`. The client only reads the normalised fields on `TrimmedSession` (`techs`, `ovType`, `isOv`, `language`, `availability`, `isPurchasable`):
 
 - `detectOv`: `OmeU` (English subtitles), then `OmU`, then OV tags (live data: `"OV (Englisch)"`, `"OmU"`, `"OmeU"`), matched on word boundaries; falls back to the screen name (`ov`/`omu`/`englisch` as whole words).
-- `normalizeTechs`: canonical `Tech` list (`IMAX`, `DOLBY CINEMA`, `4D`, `3D`, `ATMOS`, `SUITE`, `2D`) from tags (`"DOLBY ATMOS"`, `"MX4D"`) and concept attributes (`"Suite"`); hall types (IMAX, Dolby Cinema, Suite) also from the screen name.
+- `normalizeTechs`: canonical `Tech` list (`IMAX`, `DOLBY CINEMA`, `ULTIMATE`, `4D`, `3D`, `ATMOS`, `SUITE`, `2D`) from tags (`"DOLBY ATMOS"`, `"MX4D"`) and concept attributes (`"Suite"`); hall types (IMAX, Dolby Cinema, Ultimate, Suite) also from the screen name or the resolved hall's `special` list. `mapSession` resolves the hall with `resolveScreen` (`halls.ts`: leading/trailing number like `Saal 3`/`1 ULTIMATE` → `Screen.id`, plus a per-cinema alias map for `IMAX`/`MX4D`), which is how Millennium's `Saal 3` (a RealD Ultimate Screen) gets `ULTIMATE`. SCS has no screens in `cinemas.ts` and Donau Zentrum's suites aren't listed, so those rely on the screen name.
 - `availabilityFromStatus`: green/yellow → `open` (their difference doesn't track occupancy — a yellow MX4D show had 0 of 101 seats sold — so it isn't shown; real counts come from the seat plan, see "Seats left"), red/grey → `closed` (seen on every session in the minutes around its start).
 - Movie `isOv`: any session is OV, or `titleIndicatesOv` on the title/original title.
 
@@ -56,7 +56,15 @@ This is still matching against whatever Cineplexx happens to send; if they renam
 
 ## State
 
-Svelte 5 runes only — no store library. Long-lived state lives in classes with `$state`/`$derived` fields under `src/lib/state/`. Filter/date/view/sort state is URL-driven: `urlState.ts` (`parseFilters`/`buildFilterParams`/`buildDetailParams`) plus `syncWithUrl` (debounced `replaceState`, URL wins on navigation), so filters stay shareable/bookmarkable. Keep new filter state flowing through there rather than adding local-only state. The cinema selection is also remembered in localStorage, but only when the user changes it (a shared link never overwrites it).
+Svelte 5 runes only — no store library. Long-lived state lives in classes with `$state`/`$derived` fields under `src/lib/state/`. Filter/date/view/sort state is URL-driven: `urlState.ts` (`parseFilters`/`buildFilterParams`/`buildDetailParams`) plus `syncWithUrl` (debounced `replaceState`, URL wins on navigation), so filters stay shareable/bookmarkable. Keep new filter state flowing through there rather than adding local-only state.
+
+Home-page params beyond the obvious ones: `to=YYYY-MM-DD` makes `date` the start of a range (at most `MAX_RANGE_DAYS` = 7 days; `ScheduleResource` loads each day through the per-date cache and `mergeScheduleDays` merges them, and movie cards then group showtimes by day; picking a single day collapses it). `where=millennium:ULTIMATE;donauzentrum:IMAX` holds cinema + format clauses (`;` between clauses, comma-separated techs after `:`, a bare cinema key matches all its sessions); a session matches if it matches any clause (`sessionMatchesWhere` in `filters.ts`). While set, `where` replaces `cinemas` + `techs` (cinemas become the clauses' cinemas), shows as removable chips, and any manual cinema/format toggle clears it; it is never saved as the cinema preference. Clauses with an unknown cinema or tech are dropped on parse. `toQueryString` leaves `,` `:` `;` unescaped so URLs stay readable. The cinema selection is also remembered in localStorage, but only when the user changes it (a shared link never overwrites it).
+
+## Natural-language search (`/api/ask`)
+
+The "AI" toggle in the home search box (`FilterControls.svelte`, local state only) sends `POST /api/ask { text, showOnlyOv }`. The endpoint validates `text` (1–200 chars, else 400), rate-limits per IP via the `ASK_RATE_LIMITER` binding (`ratelimits` in `wrangler.jsonc`, 10/min, else 429; not emulated by `vite dev`, works in `wrangler dev`), and calls Gemini `generateContent` with a JSON response schema (`gemini.ts`: model `DEFAULT_GEMINI_MODEL`, overridable with a `GEMINI_MODEL` var; 8s timeout, one retry on 429/5xx). The model only translates text into filters (query, date range, cinema+format clauses, global formats, OV); it never sees showtimes. `answerToParams` (`ask.ts`) re-validates everything (known cinemas/techs, selectable dates, range capped at 7 days), collapses clauses that share the same formats into plain `cinemas` + `techs`, and builds the query string with `buildFilterParams`. The client keeps the current view/sort (`withLayout`) and navigates there. Responses are `no-store`; failures are logged without the user's text.
+
+The key is the Wrangler secret `GEMINI_API_KEY` (`wrangler secret put GEMINI_API_KEY`; locally `.dev.vars`, gitignored). Without it the endpoint answers 503. It's read defensively from `platform.env` rather than declared via `secrets.required`, which would make `wrangler deploy` fail until the secret exists.
 
 ## Conventions
 
