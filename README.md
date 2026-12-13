@@ -47,7 +47,7 @@ pnpm wrangler secret put GEMINI_API_KEY   # for the deployed Worker
 echo 'GEMINI_API_KEY=your-key' > .dev.vars  # for local dev (gitignored)
 ```
 
-Without a key everything else works and the AI toggle just reports that it's unavailable. The model name is a constant in `src/lib/server/gemini.ts` (override with a `GEMINI_MODEL` var). Note that on Gemini's free tier, Google may use prompts to improve its products; the only thing sent is what you type into the AI search box (plus today's date and the cinema/format list).
+Without a key everything else works and the AI toggle just reports that it's unavailable. It uses `gemini-flash-latest` (Google's alias for the current Flash model), set in `src/lib/server/gemini.ts`; pin a specific model with a `GEMINI_MODEL` var. Note that on Gemini's free tier, Google may use prompts to improve its products; the only thing sent is what you type into the AI search box (plus today's date and the cinema/format list).
 
 ### Other scripts
 

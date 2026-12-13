@@ -4,10 +4,11 @@
  */
 
 /**
- * Default model: a free-tier Flash model. Model names change often; override
- * with the `GEMINI_MODEL` variable instead of editing code when it does.
+ * Default model: Google's alias for the current Flash model, so it follows new
+ * releases without code changes. Pin a specific model with the `GEMINI_MODEL`
+ * variable if a new release misbehaves.
  */
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const TIMEOUT_MS = 8000;
