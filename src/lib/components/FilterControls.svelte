@@ -5,6 +5,7 @@
 	import type { WhereClause } from '$lib/models/filter/WhereClause';
 	import { cinemas, getScheduleCinema } from '$lib/data/cinemas';
 	import { TECHS } from '$lib/utils/sessionTags';
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -80,6 +81,9 @@
 			const query = withLayout(body.params, filters);
 			aiMode = false;
 			await goto(query ? `/?${query}` : '/', { keepFocus: true, noScroll: true });
+			// Let the page apply the new URL, then jump ahead if those dates turn out empty.
+			await tick();
+			filters.armAutoNext();
 		} catch {
 			if (!controller.signal.aborted) aiError = 'AI search didn’t respond. Please try again.';
 		} finally {

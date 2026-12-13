@@ -74,6 +74,16 @@
 	const allSelectedFailed = $derived(
 		!!schedule.data && failedCinemas.length === filters.cinemas.length
 	);
+
+	// An AI search that found something needs no automatic jump to a later date.
+	$effect(() => {
+		if (filters.shouldAutoNext && schedule.data && !schedule.loading && anyMatches) {
+			filters.autoNextFor = null;
+		}
+	});
+	const jumpNotice = $derived(
+		filters.jumpedFrom?.signature === filters.signature ? filters.jumpedFrom.label : null
+	);
 </script>
 
 <PageMeta
@@ -152,6 +162,12 @@
 			</div>
 		</div>
 
+		{#if jumpNotice}
+			<p class="-mt-3 text-sm text-muted-foreground" role="status">
+				Nothing matched {jumpNotice}, so this is the next date that does.
+			</p>
+		{/if}
+
 		{#if filters.view !== 'cinema' && failedCinemas.length > 0}
 			<ErrorBanner
 				compact
@@ -204,7 +220,12 @@
 						<NextDateButton
 							from={filters.dateTo ?? filters.date}
 							matches={(s) => hasMatches(s, scheduleFilters)}
-							onFound={(date) => filters.selectDate(date)}
+							auto={filters.shouldAutoNext}
+							onFound={(date) =>
+								filters.shouldAutoNext
+									? filters.jumpTo(date, datePhrase)
+									: filters.selectDate(date)}
+							onNotFound={() => (filters.autoNextFor = null)}
 						/>
 					{/key}
 					{#if filters.hasActiveFilters}

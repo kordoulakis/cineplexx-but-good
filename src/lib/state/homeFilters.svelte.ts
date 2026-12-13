@@ -35,6 +35,14 @@ export class HomeFilters {
 	where = $state<WhereClause[]>([]);
 	showOnlyOv = $state(DEFAULT_FILTERS.showOnlyOv);
 	query = $state('');
+	/**
+	 * Set right after an AI search lands (its `signature`): if that view turns out
+	 * empty, the page jumps to the next date with matches by itself. Any change to
+	 * the filters makes the signature differ, so it only applies to the AI result.
+	 */
+	autoNextFor = $state<string | null>(null);
+	/** After such a jump: what was empty, shown while the jumped-to view is unchanged. */
+	jumpedFrom = $state<{ label: string; signature: string } | null>(null);
 	view = $state<ViewMode>(DEFAULT_FILTERS.view);
 	sort = $state<SortMode>(DEFAULT_FILTERS.sort);
 
@@ -90,6 +98,24 @@ export class HomeFilters {
 	selectDate(date: string): void {
 		this.date = date;
 		this.dateTo = null;
+	}
+
+	/** Remember the current (AI-search) view, to jump forward if it has no matches. */
+	armAutoNext(): void {
+		this.autoNextFor = this.signature;
+		this.jumpedFrom = null;
+	}
+
+	/** Should the page look for the next date with matches without being asked? */
+	get shouldAutoNext(): boolean {
+		return this.autoNextFor !== null && this.autoNextFor === this.signature;
+	}
+
+	/** Jump to `date` because `emptyLabel` ("today", "on Fri 18 Dec") had no matches. */
+	jumpTo(date: string, emptyLabel: string): void {
+		this.autoNextFor = null;
+		this.selectDate(date);
+		this.jumpedFrom = { label: emptyLabel, signature: this.signature };
 	}
 
 	/** Collapse a range back to its first day. */
