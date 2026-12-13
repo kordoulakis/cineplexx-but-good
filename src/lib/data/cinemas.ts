@@ -15,21 +15,22 @@ export const cinemaLocations: CinemaLocation[] = [
 		screens: [
 			{
 				id: 1,
-				seats: 388,
+				seats: 299,
+				rows: 16,
 				screen_m2: 161,
 				special: ['IMAX', 'IMAX 3D', 'IMAX Immersive Sound', 'Laser']
 			},
-			{ id: 2, seats: 279, screen_m2: 90, special: ['RealD 3D', '4K', 'HFR'] },
-			{ id: 3, seats: 184, screen_m2: 59, special: ['RealD 3D'] },
-			{ id: 4, seats: 70, screen_m2: null, special: [] },
-			{ id: 5, seats: 70, screen_m2: null, special: [] },
-			{ id: 6, seats: 90, screen_m2: null, special: ['RealD 3D'] },
-			{ id: 7, seats: 65, screen_m2: null, special: [] },
-			{ id: 8, seats: 68, screen_m2: null, special: [] },
-			{ id: 9, seats: 142, screen_m2: null, special: [] },
-			{ id: 10, seats: 85, screen_m2: null, special: ['RealD 3D'] },
-			{ id: 11, seats: 204, screen_m2: null, special: ['RealD 3D'] },
-			{ id: 12, seats: 215, screen_m2: null, special: ['RealD 3D'] }
+			{ id: 2, seats: 274, rows: 11, screen_m2: 90, special: ['RealD 3D', '4K', 'HFR'] },
+			{ id: 3, seats: 183, rows: 12, screen_m2: 59, special: ['RealD 3D'] },
+			{ id: 4, seats: 64, rows: 10, screen_m2: null, special: [] },
+			{ id: 5, seats: 64, rows: 10, screen_m2: null, special: [] },
+			{ id: 6, seats: 83, rows: 10, screen_m2: null, special: ['RealD 3D'] },
+			{ id: 7, seats: 62, rows: 11, screen_m2: null, special: [] },
+			{ id: 8, seats: 63, rows: 10, screen_m2: null, special: [] },
+			{ id: 9, seats: 141, rows: 12, screen_m2: null, special: [] },
+			{ id: 10, seats: 85, rows: 7, screen_m2: null, special: ['RealD 3D'] },
+			{ id: 11, seats: 204, rows: 13, screen_m2: null, special: ['RealD 3D'] },
+			{ id: 12, seats: 215, rows: 13, screen_m2: null, special: ['RealD 3D'] }
 		]
 	},
 	{
@@ -60,37 +61,40 @@ export const cinemaLocations: CinemaLocation[] = [
 		},
 		name: 'Cineplexx Donau Zentrum',
 		address: 'Wagramerstraße 79, 1220 Wien',
-		total_screens: 13,
-		notes: '3 screens data unavailable',
 		screens: [
 			{
 				id: 1,
-				seats: 478,
+				seats: 367,
 				rows: 16,
 				screen_m2: 219,
 				special: ['IMAX', 'IMAX 3D', 'IMAX Immersive Sound', 'Laser', 'HFR', 'Cinegold']
 			},
 			{
 				id: 2,
-				seats: 390,
+				seats: 282,
 				rows: 17,
 				screen_m2: 178,
 				special: ['4K', 'HFR', 'RealD 3D', 'Dolby Atmos', 'Cinegold']
 			},
 			{
 				id: 3,
-				seats: 384,
-				rows: 17,
+				seats: 108,
+				rows: 8,
 				screen_m2: 123,
 				special: ['Dolby Atmos', 'RealD 3D', 'Cinegold']
 			},
-			{ id: 4, seats: 270, rows: 13, screen_m2: 140, special: ['RealD 3D', 'Cinegold'] },
+			{ id: 4, seats: 62, rows: 8, screen_m2: 140, special: ['RealD 3D', 'Cinegold'] },
 			{ id: 5, seats: 172, rows: 9, screen_m2: 71, special: ['RealD 3D'] },
-			{ id: 6, seats: 154, rows: 11, screen_m2: 41, special: [] },
-			{ id: 7, seats: 144, rows: 11, screen_m2: 41, special: [] },
+			{ id: 6, seats: 189, rows: 14, screen_m2: 41, special: [] },
+			{ id: 7, seats: 248, rows: 13, screen_m2: 41, special: [] },
 			{ id: 8, seats: 103, rows: 10, screen_m2: 38, special: [] },
-			{ id: 9, seats: 88, rows: 8, screen_m2: 34, special: [] },
-			{ id: 10, seats: 78, rows: 8, screen_m2: 57, special: ['RealD 3D', 'Cinegold', 'OPERA'] }
+			{ id: 9, seats: 105, rows: 11, screen_m2: 34, special: [] },
+			{ id: 10, seats: 108, rows: 9, screen_m2: 57, special: ['RealD 3D', 'Cinegold', 'OPERA'] },
+			{ id: 11, seats: 109, rows: 9, screen_m2: null, special: [] },
+			{ id: 12, seats: 84, rows: 8, screen_m2: null, special: [] },
+			{ id: 13, seats: 88, rows: 8, screen_m2: null, special: [] },
+			{ id: 'Suite A', seats: 30, rows: 5, screen_m2: null, special: ['Suite'] },
+			{ id: 'Suite B', seats: 29, rows: 5, screen_m2: null, special: ['Suite'] }
 		]
 	},
 	{
@@ -101,7 +105,7 @@ export const cinemaLocations: CinemaLocation[] = [
 		screens: [
 			{
 				id: 1,
-				seats: 585,
+				seats: 565,
 				rows: 23,
 				screen_m2: 256,
 				special: [
@@ -126,7 +130,7 @@ export const cinemaLocations: CinemaLocation[] = [
 			},
 			{
 				id: 3,
-				seats: 296,
+				seats: 298,
 				rows: 18,
 				screen_m2: 130,
 				special: [
@@ -141,7 +145,7 @@ export const cinemaLocations: CinemaLocation[] = [
 			{ id: 4, seats: 119, rows: 10, screen_m2: 65, special: ['RealD 3D', 'Laser', 'Cinegold'] },
 			{ id: 5, seats: 119, rows: 10, screen_m2: 65, special: ['Laser', 'Cinegold'] },
 			{ id: 6, seats: 119, rows: 10, screen_m2: 65, special: ['RealD 3D', 'Laser', 'Cinegold'] },
-			{ id: 7, seats: 104, rows: 10, screen_m2: 65, special: ['MX4D', 'RealD 3D', 'Laser', 'HFR'] },
+			{ id: 7, seats: 99, rows: 9, screen_m2: 65, special: ['MX4D', 'RealD 3D', 'Laser', 'HFR'] },
 			{ id: 8, seats: 135, rows: 10, screen_m2: 65, special: ['RealD 3D', 'Laser', 'Cinegold'] },
 			{
 				id: 9,
@@ -152,14 +156,14 @@ export const cinemaLocations: CinemaLocation[] = [
 			},
 			{
 				id: 10,
-				seats: 178,
+				seats: 174,
 				rows: 15,
 				screen_m2: 70,
 				special: ['RealD 3D', 'Laser', 'Cinegold', 'Cinegold Luxury']
 			},
 			{
 				id: 11,
-				seats: 178,
+				seats: 174,
 				rows: 15,
 				screen_m2: 70,
 				special: ['RealD 3D', 'Laser', 'Cinegold', 'Cinegold Luxury']
@@ -178,9 +182,21 @@ export const cinemaLocations: CinemaLocation[] = [
 		slug: 'scs',
 		name: 'Cineplexx Westfield SCS',
 		address: 'Westfield SCS, 2351 Wiener Neudorf',
-		notes: 'Screen data unavailable',
 		cineplexx: { id: 1010, shortName: 'SCS', webSlug: 'Cineplexx-Westfield-SCS' },
-		screens: []
+		// Seats/rows from live seat plans (Dec 2026); sizes and most features not known yet.
+		screens: [
+			{ id: 'IMAX', seats: 227, rows: 12, screen_m2: null, special: ['IMAX'] },
+			{ id: 'Unique', seats: 251, rows: 15, screen_m2: null, special: [] },
+			{ id: 3, seats: 268, rows: 16, screen_m2: null, special: ['RealD Ultimate Screen'] },
+			{ id: 4, seats: 112, rows: 10, screen_m2: null, special: [] },
+			{ id: 5, seats: 116, rows: 10, screen_m2: null, special: [] },
+			{ id: 6, seats: 116, rows: 10, screen_m2: null, special: [] },
+			{ id: 7, seats: 112, rows: 10, screen_m2: null, special: [] },
+			{ id: 'Suite A', seats: 22, rows: 8, screen_m2: null, special: ['Suite'] },
+			{ id: 'Suite B', seats: 22, rows: 8, screen_m2: null, special: ['Suite'] },
+			{ id: 'Suite C', seats: 22, rows: 8, screen_m2: null, special: ['Suite'] },
+			{ id: 'Suite D', seats: 22, rows: 8, screen_m2: null, special: ['Suite'] }
+		]
 	},
 	{
 		slug: 'auhof',
