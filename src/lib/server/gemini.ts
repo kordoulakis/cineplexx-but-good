@@ -4,15 +4,17 @@
  */
 
 /**
- * Default model: Google's alias for the current Flash model, so it follows new
- * releases without code changes. Pin a specific model with the `GEMINI_MODEL`
- * variable if a new release misbehaves.
+ * Default model: Google's alias for the current Flash-Lite model, so it follows
+ * new releases without code changes. Measured Dec 2026 on the AI-search prompt:
+ * Flash-Lite answers correctly in ~1 s, while `gemini-flash-latest` took ~25 s
+ * even at a low thinking level (and was often overloaded with 503s). Pin another
+ * model with the `GEMINI_MODEL` variable if needed.
  */
-export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-lite-latest';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-// Gemini 3 models think before answering; even at a low thinking level this can take a few seconds.
-const TIMEOUT_MS = 15000;
+// Flash-Lite answers in about a second; the margin covers a slow moment, not a slow model.
+const TIMEOUT_MS = 10000;
 
 export class GeminiError extends Error {
 	constructor(
