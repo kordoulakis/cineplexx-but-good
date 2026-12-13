@@ -11,7 +11,8 @@
 export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-const TIMEOUT_MS = 8000;
+// Gemini 3 models think before answering; even at a low thinking level this can take a few seconds.
+const TIMEOUT_MS = 15000;
 
 export class GeminiError extends Error {
 	constructor(
@@ -48,15 +49,27 @@ async function request({ apiKey, model, system, prompt, schema }: GenerateOption
 				body: JSON.stringify({
 					systemInstruction: { parts: [{ text: system }] },
 					contents: [{ role: 'user', parts: [{ text: prompt }] }],
+					// No temperature: Google advises keeping Gemini 3's default (1.0); lower values can loop.
 					generationConfig: {
-						temperature: 0,
 						responseMimeType: 'application/json',
-						responseSchema: schema
+						responseSchema: schema,
+						// Turning text into a few filters needs little reasoning; the default (high) is slow.
+						thinkingConfig: { thinkingLevel: 'low' }
 					}
 				})
 			}
 		);
-		if (!response.ok) throw new GeminiError(`Gemini HTTP ${response.status}`, response.status);
+		if (!response.ok) {
+			// Gemini explains rejected requests (bad schema, unknown model, quota) in `error.message`.
+			const detail = await response
+				.json()
+				.then((body) => (body as { error?: { message?: string } }).error?.message)
+				.catch(() => undefined);
+			throw new GeminiError(
+				`Gemini HTTP ${response.status}${detail ? `: ${detail.slice(0, 300)}` : ''}`,
+				response.status
+			);
+		}
 		const body = (await response.json()) as GenerateResponse;
 		const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('');
 		if (!text) throw new GeminiError('Gemini returned no content');

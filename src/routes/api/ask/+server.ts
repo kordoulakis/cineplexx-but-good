@@ -19,7 +19,8 @@ const MAX_TEXT_LENGTH = 200;
 const WORKER_NAME = 'cineplexx-but-good';
 
 const noStore = { 'Cache-Control': 'no-store' };
-const fail = (error: string, status: number) => json({ error }, { status, headers: noStore });
+const fail = (error: string, status: number, debug?: unknown) =>
+	json({ error, debug }, { status, headers: noStore });
 
 /**
  * Local dev (`vite dev`, `wrangler dev`) and Workers preview URLs get the model's
@@ -104,7 +105,12 @@ export const POST: RequestHandler = async ({ request, url, platform, getClientAd
 		return json({ params, debug }, { headers: noStore });
 	} catch (err) {
 		// Log the failure, never the visitor's text.
-		console.error('/api/ask failed:', err instanceof GeminiError ? err.message : err);
-		return fail('AI search didn’t work this time. Try again, or use the normal search.', 502);
+		const reason = err instanceof Error ? err.message : String(err);
+		console.error('/api/ask failed:', reason);
+		return fail(
+			'AI search didn’t work this time. Try again, or use the normal search.',
+			502,
+			isDebugHost(url) ? { model, error: reason } : undefined
+		);
 	}
 };
