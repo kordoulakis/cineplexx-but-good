@@ -1,26 +1,42 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { json } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import {
-	answerToParams,
+	answerToFilters,
 	ASK_RESPONSE_SCHEMA,
 	ASK_SYSTEM_PROMPT,
-	buildAskPrompt
+	buildAskPrompt,
+	filtersToParams,
+	resolveTitle
 } from '$lib/server/ask';
-import { GeminiError, generateJson } from '$lib/server/gemini';
+import { DEFAULT_GEMINI_MODEL, GeminiError, generateJson } from '$lib/server/gemini';
 import { viennaToday } from '$lib/utils/dates';
 import { toQueryString } from '$lib/utils/urlState';
 
 const MAX_TEXT_LENGTH = 200;
 
+/** The Worker's name, as it appears in its preview URLs (`<version>-<name>.<account>.workers.dev`). */
+const WORKER_NAME = 'cineplexx-but-good';
+
 const noStore = { 'Cache-Control': 'no-store' };
 const fail = (error: string, status: number) => json({ error }, { status, headers: noStore });
+
+/**
+ * Local dev (`vite dev`, `wrangler dev`) and Workers preview URLs get the model's
+ * raw answers back as `debug`, for the browser console. Production never does.
+ */
+function isDebugHost(url: URL): boolean {
+	if (dev || url.hostname === 'localhost' || url.hostname === '127.0.0.1') return true;
+	const [label] = url.hostname.split('.');
+	return url.hostname.endsWith('.workers.dev') && label.endsWith(`-${WORKER_NAME}`);
+}
 
 /**
  * Natural-language search: `POST { text, showOnlyOv? }` → `{ params }`, a query
  * string for the home page. `showOnlyOv` is the visitor's current OV setting,
  * kept when the text doesn't mention a language.
  */
-export const POST: RequestHandler = async ({ request, platform, getClientAddress }) => {
+export const POST: RequestHandler = async ({ request, url, platform, getClientAddress }) => {
 	let body: unknown;
 	try {
 		body = await request.json();
@@ -49,24 +65,43 @@ export const POST: RequestHandler = async ({ request, platform, getClientAddress
 		console.error('/api/ask: GEMINI_API_KEY is not set');
 		return fail('AI search isn’t available right now.', 503);
 	}
+	const model =
+		typeof secrets.GEMINI_MODEL === 'string' && secrets.GEMINI_MODEL
+			? secrets.GEMINI_MODEL
+			: DEFAULT_GEMINI_MODEL;
 
 	const today = viennaToday();
 	try {
 		const answer = await generateJson({
 			apiKey,
-			model:
-				typeof secrets.GEMINI_MODEL === 'string' && secrets.GEMINI_MODEL
-					? secrets.GEMINI_MODEL
-					: undefined,
+			model,
 			system: ASK_SYSTEM_PROMPT,
 			prompt: buildAskPrompt(text, today),
 			schema: ASK_RESPONSE_SCHEMA
 		});
-		const params = answerToParams(answer, {
+		const filters = answerToFilters(answer, {
 			today,
 			showOnlyOv: typeof showOnlyOv === 'boolean' ? showOnlyOv : true
 		});
-		return json({ params: toQueryString(params) }, { headers: noStore });
+
+		// Point the title at a film that's actually showing (typos, partial or translated titles).
+		const title = await resolveTitle(text, filters, async (system, prompt, schema) => {
+			try {
+				return await generateJson({ apiKey, model, system, prompt, schema });
+			} catch (err) {
+				// Not fatal: the search goes ahead with the title as first understood.
+				console.error(
+					'/api/ask title pick failed:',
+					err instanceof GeminiError ? err.message : err
+				);
+				return null;
+			}
+		});
+		filters.query = title.to;
+
+		const params = toQueryString(filtersToParams(filters, today));
+		const debug = isDebugHost(url) ? { model, answer, title, params } : undefined;
+		return json({ params, debug }, { headers: noStore });
 	} catch (err) {
 		// Log the failure, never the visitor's text.
 		console.error('/api/ask failed:', err instanceof GeminiError ? err.message : err);

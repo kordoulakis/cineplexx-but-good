@@ -36,7 +36,7 @@ export function clauseCinemas(where: WhereClause[]): string[] {
 
 // Strip everything but letters/digits so "spiderman" matches "Spider-Man" and
 // "amelie" matches "Amélie".
-const normalizeForSearch = (value: string) =>
+export const normalizeForSearch = (value: string) =>
 	value
 		.normalize('NFKD')
 		.replace(/[̀-ͯ]/g, '')

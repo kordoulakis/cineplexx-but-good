@@ -67,7 +67,10 @@
 			const body = (await response.json().catch(() => ({}))) as {
 				params?: string;
 				error?: string;
+				/** Model answers, only sent on local dev and preview deploys. */
+				debug?: unknown;
 			};
+			if (body.debug) console.log('[AI search]', text, body.debug);
 			if (controller.signal.aborted) return;
 			if (!response.ok || typeof body.params !== 'string') {
 				aiError = body.error ?? 'AI search didn’t work this time.';

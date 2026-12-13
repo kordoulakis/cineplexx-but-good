@@ -1,17 +1,20 @@
 /**
- * Natural-language search: the prompt and response schema sent to the model,
- * and the strict validation that turns its answer into ordinary home-page
- * filter params. The model only ever translates text into filters; anything it
+ * Natural-language search: the prompts and response schemas sent to the model,
+ * the strict validation that turns its answer into ordinary home-page filter
+ * params, and title resolution against the films actually showing. The model only ever translates text into filters; anything it
  * returns that isn't a known cinema, format or selectable date is dropped.
  */
 import type { FilterState } from '$lib/models/filter/FilterState';
 import type { WhereClause } from '$lib/models/filter/WhereClause';
 import type { Tech } from '$lib/models/movie/SessionTags';
 import { allCinemaKeys, getCinemaBySlug } from '$lib/data/cinemas';
-import { addDays, daysBetween, MAX_RANGE_DAYS } from '$lib/utils/dates';
-import { clauseCinemas } from '$lib/utils/filters';
+import { addDays, dateRange, daysBetween, MAX_RANGE_DAYS } from '$lib/utils/dates';
+import { clauseCinemas, mergeMoviesBySlug } from '$lib/utils/filters';
+import { mergeScheduleDays } from '$lib/utils/schedule';
+import { matchTitle, type TitleCandidate } from '$lib/utils/titleMatch';
 import { TECHS } from '$lib/utils/sessionTags';
 import { buildFilterParams, isSelectableDate, parseTech } from '$lib/utils/urlState';
+import { loadDaySchedules } from './schedules';
 
 /** What people call each schedule cinema, besides its official name. */
 const CINEMA_ALIASES: Record<string, string[]> = {
@@ -101,15 +104,15 @@ function validTechs(value: unknown): Tech[] | null {
 const MAX_QUERY_LENGTH = 100;
 
 /**
- * Validate the model's answer and build the home page's filter params from it.
- * Unknown cinemas/formats and unselectable dates are dropped, ranges are capped
- * at MAX_RANGE_DAYS, and clauses that all ask for the same formats collapse into
- * plain `cinemas` + `techs` params so simple requests give simple URLs.
+ * Validate the model's answer and turn it into home-page filters. Unknown
+ * cinemas/formats and unselectable dates are dropped, ranges are capped at
+ * MAX_RANGE_DAYS, and clauses that all ask for the same formats collapse into
+ * plain `cinemas` + `techs` so simple requests give simple URLs.
  */
-export function answerToParams(
+export function answerToFilters(
 	answer: unknown,
 	{ today, showOnlyOv }: { today: string; showOnlyOv: boolean }
-): URLSearchParams {
+): FilterState {
 	const a = isRecord(answer) ? answer : {};
 
 	const query = typeof a.query === 'string' ? a.query.trim().slice(0, MAX_QUERY_LENGTH).trim() : '';
@@ -155,5 +158,89 @@ export function answerToParams(
 			state.where = where;
 		}
 	}
+	return state;
+}
+
+/** The home page's query string for validated filters. */
+export function filtersToParams(state: FilterState, today: string): URLSearchParams {
 	return buildFilterParams(state, today);
+}
+
+/** Films showing on the filter's days at its cinemas (one entry per film, main title first). */
+async function showingFilms(state: FilterState): Promise<TitleCandidate[]> {
+	const dates = state.dateTo ? dateRange(state.date, state.dateTo) : [state.date];
+	const days = await Promise.all(dates.map((date) => loadDaySchedules(date)));
+	const cinemaKeys =
+		state.where.length > 0
+			? clauseCinemas(state.where)
+			: state.cinemas.length > 0
+				? state.cinemas
+				: allCinemaKeys;
+	return mergeMoviesBySlug(mergeScheduleDays(days.map((day) => day.schedules)), cinemaKeys).map(
+		(movie) => ({ title: movie.title, originalTitle: movie.titleOriginalCalculated })
+	);
+}
+
+export const PICK_TITLE_SYSTEM_PROMPT = `You are given a cinema-goer's request and the list of films currently showing. Return the title (exactly as listed, before any parentheses) of the film the request refers to, allowing for typos, translations between German and English titles, abbreviations and partial titles. Return null if no listed film plausibly matches. Never return a title that isn't in the list.`;
+
+const MAX_PICK_CANDIDATES = 120;
+
+export interface TitleResolution {
+	/** How the title was settled. */
+	method: 'none' | 'exact' | 'fuzzy' | 'model' | 'unresolved' | 'no-listings';
+	from: string;
+	to: string;
+	/** The second model call's raw answer, when one was made. */
+	pickAnswer?: unknown;
+}
+
+/**
+ * Make the title query point at a film that is actually showing: keep it if the
+ * normal search already finds one, fix typos by fuzzy matching in code, and only
+ * when that fails ask the model (`pick`) to choose from the real list. Falls back
+ * to the query as given.
+ */
+export async function resolveTitle(
+	text: string,
+	state: FilterState,
+	pick: (system: string, prompt: string, schema: object) => Promise<unknown>
+): Promise<TitleResolution> {
+	const from = state.query;
+	if (!from) return { method: 'none', from, to: from };
+
+	let films: TitleCandidate[];
+	try {
+		films = (await showingFilms(state)).slice(0, MAX_PICK_CANDIDATES);
+	} catch {
+		films = [];
+	}
+	if (films.length === 0) return { method: 'no-listings', from, to: from };
+
+	const match = matchTitle(from, films);
+	if (match.kind === 'exact') return { method: 'exact', from, to: from };
+	if (match.kind === 'fuzzy') return { method: 'fuzzy', from, to: match.title };
+
+	const titles = [...new Set(films.map((film) => film.title))];
+	const listing = films
+		.map((film) =>
+			film.originalTitle && film.originalTitle !== film.title
+				? `${film.title} (${film.originalTitle})`
+				: film.title
+		)
+		.join('\n');
+	const quote = '"""';
+	const pickAnswer = await pick(
+		PICK_TITLE_SYSTEM_PROMPT,
+		`Films showing:\n${listing}\n\nRequest:\n${quote}\n${text}\n${quote}\n\nTitle as first understood: ${from}`,
+		{
+			type: 'OBJECT',
+			properties: { title: { type: 'STRING', nullable: true, enum: titles } },
+			required: ['title']
+		}
+	);
+	const picked = isRecord(pickAnswer) ? pickAnswer.title : null;
+	if (typeof picked === 'string' && titles.includes(picked)) {
+		return { method: 'model', from, to: picked, pickAnswer };
+	}
+	return { method: 'unresolved', from, to: from, pickAnswer };
 }
