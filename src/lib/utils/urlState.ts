@@ -7,6 +7,8 @@
  *   to      YYYY-MM-DD, last day of a multi-day range (at most MAX_RANGE_DAYS long)
  *   cinemas comma-separated cinema keys (all is the default)
  *   techs   comma-separated canonical techs (see TECHS)
+ *   where   cinema + tech alternatives, e.g. `millennium:ULTIMATE;donauzentrum:IMAX,3D;scs`
+ *           (`;` between clauses, techs after `:`); replaces `cinemas` and `techs` when present
  *   ov      "0" when the (default-on) OV filter is turned off
  *   q       search query
  *   view    "movies" (merged list) or "now" ("Now & soon"); by cinema is the default
@@ -14,13 +16,16 @@
  */
 import type { FilterState } from '$lib/models/filter/FilterState';
 import type { Tech } from '$lib/models/movie/SessionTags';
+import type { WhereClause } from '$lib/models/filter/WhereClause';
 import { allCinemaKeys } from '$lib/data/cinemas';
 import { daysBetween, isValidDate, MAX_DAYS_AHEAD, MAX_RANGE_DAYS, viennaToday } from './dates';
+import { clauseCinemas } from './filters';
 import { TECH_ALIASES, TECHS } from './sessionTags';
 
 export const DEFAULT_FILTERS: Omit<FilterState, 'date' | 'cinemas'> = {
 	dateTo: null,
 	techs: [],
+	where: [],
 	showOnlyOv: true,
 	query: '',
 	view: 'cinema',
@@ -38,6 +43,44 @@ export function isSelectableDate(date: string | null, today: string): date is st
 	if (!isValidDate(date)) return false;
 	const offset = daysBetween(today, date);
 	return offset >= 0 && offset <= MAX_DAYS_AHEAD;
+}
+
+/** Most `where` clauses kept from a URL (one per cinema and format is plenty). */
+const MAX_CLAUSES = 8;
+
+/** Parse a `where` param; clauses with an unknown cinema or tech are dropped. */
+export function parseWhere(value: string | null): WhereClause[] {
+	if (!value) return [];
+	const clauses: WhereClause[] = [];
+	const seen = new Set<string>();
+	for (const part of value.split(';')) {
+		const [cinemaPart, techPart = ''] = part.split(':');
+		const cinema = cinemaPart.trim().toLowerCase();
+		if (!allCinemaKeys.includes(cinema)) continue;
+		const parsed = techPart
+			.split(',')
+			.filter((t) => t.trim())
+			.map(parseTech);
+		// An unknown tech would otherwise silently widen the clause to the whole cinema.
+		if (parsed.includes(null)) continue;
+		const techs = [...new Set(parsed as Tech[])];
+		const clause = { cinema, techs };
+		const key = serializeWhere([clause]);
+		if (seen.has(key)) continue;
+		seen.add(key);
+		clauses.push(clause);
+		if (clauses.length >= MAX_CLAUSES) break;
+	}
+	return clauses;
+}
+
+/** The `where` param value for a list of clauses (inverse of `parseWhere`). */
+export function serializeWhere(where: WhereClause[]): string {
+	return where
+		.map((clause) =>
+			clause.techs.length ? `${clause.cinema}:${clause.techs.join(',')}` : clause.cinema
+		)
+		.join(';');
 }
 
 /** A usable range end: selectable, after `from`, and at most MAX_RANGE_DAYS long in all. */
@@ -63,8 +106,14 @@ export function parseFilters(searchParams: URLSearchParams, today: string): Part
 		if (keys.length > 0) out.cinemas = keys;
 	}
 
+	const where = parseWhere(searchParams.get('where'));
+	if (where.length > 0) {
+		out.where = where;
+		out.cinemas = clauseCinemas(where);
+	}
+
 	const techsParam = searchParams.get('techs');
-	if (techsParam) {
+	if (techsParam && where.length === 0) {
 		const techs = [
 			...new Set(
 				techsParam
@@ -98,11 +147,15 @@ export function buildFilterParams(state: FilterState, today: string): URLSearchP
 	if (state.date && state.date !== today) params.set('date', state.date);
 	if (state.dateTo) params.set('to', state.dateTo);
 
-	if (state.cinemas.length > 0 && state.cinemas.length !== allCinemaKeys.length) {
-		params.set('cinemas', state.cinemas.join(','));
+	if (state.where.length > 0) {
+		// Clauses carry their own cinemas and techs.
+		params.set('where', serializeWhere(state.where));
+	} else {
+		if (state.cinemas.length > 0 && state.cinemas.length !== allCinemaKeys.length) {
+			params.set('cinemas', state.cinemas.join(','));
+		}
+		if (state.techs.length > 0) params.set('techs', state.techs.join(','));
 	}
-
-	if (state.techs.length > 0) params.set('techs', state.techs.join(','));
 
 	if (!state.showOnlyOv) params.set('ov', '0');
 
@@ -114,6 +167,14 @@ export function buildFilterParams(state: FilterState, today: string): URLSearchP
 	if (state.sort !== 'time') params.set('sort', state.sort);
 
 	return params;
+}
+
+/**
+ * A query string (without `?`) for these params, leaving the `,` `:` `;`
+ * separators of list params unescaped so shared URLs stay readable.
+ */
+export function toQueryString(params: URLSearchParams): string {
+	return params.toString().replace(/%2C|%3A|%3B/gi, (match) => decodeURIComponent(match));
 }
 
 /**

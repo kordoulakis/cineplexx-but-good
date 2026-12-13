@@ -10,6 +10,7 @@ import type { Tech } from '$lib/models/movie/SessionTags';
 import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
 import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
 import type { SortMode } from '$lib/models/filter/ViewMode';
+import type { WhereClause } from '$lib/models/filter/WhereClause';
 import { cinemas } from '$lib/data/cinemas';
 import { showtimeMs } from './dates';
 import { matchesQuery, mergeMoviesBySlug, sessionMatchesFilters } from './filters';
@@ -20,6 +21,8 @@ export interface ScheduleFilters {
 	cinemas: string[];
 	showOnlyOv: boolean;
 	selectedTechs: Tech[];
+	/** Cinema + tech alternatives (replace `selectedTechs` when non-empty; see `sessionMatchesFilters`). */
+	where?: WhereClause[];
 	query: string;
 }
 

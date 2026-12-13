@@ -1,6 +1,7 @@
 import { untrack } from 'svelte';
 import { beforeNavigate, goto } from '$app/navigation';
 import { page } from '$app/state';
+import { toQueryString } from '$lib/utils/urlState';
 
 interface UrlSyncOptions {
 	/** The current state as query params (only non-default values). */
@@ -35,7 +36,7 @@ export function syncWithUrl({ toParams, fromParams, debounceMs = 0 }: UrlSyncOpt
 	});
 
 	$effect(() => {
-		const query = toParams().toString();
+		const query = toQueryString(toParams());
 		untrack(() => {
 			const next = query ? `?${query}` : '';
 			clearTimeout(timer);

@@ -3,8 +3,10 @@ import { page } from '$app/state';
 import type { FilterState } from '$lib/models/filter/FilterState';
 import type { SortMode, ViewMode } from '$lib/models/filter/ViewMode';
 import type { Tech } from '$lib/models/movie/SessionTags';
+import type { WhereClause } from '$lib/models/filter/WhereClause';
 import { allCinemaKeys } from '$lib/data/cinemas';
 import { dateRange, viennaToday } from '$lib/utils/dates';
+import { clauseCinemas } from '$lib/utils/filters';
 import type { ScheduleFilters } from '$lib/utils/schedule';
 import { buildFilterParams, DEFAULT_FILTERS, parseFilters } from '$lib/utils/urlState';
 import { loadCinemaPreference, saveCinemaPreference } from './cinemaPreference';
@@ -25,6 +27,12 @@ export class HomeFilters {
 	dateTo = $state<string | null>(null);
 	cinemas = $state<string[]>([]);
 	techs = $state<Tech[]>([]);
+	/**
+	 * Cinema + tech alternatives (from AI search or a shared link). While set, they
+	 * decide matching and `cinemas` is their cinemas; any manual cinema/tech toggle
+	 * clears them. Never saved as the cinema preference.
+	 */
+	where = $state<WhereClause[]>([]);
 	showOnlyOv = $state(DEFAULT_FILTERS.showOnlyOv);
 	query = $state('');
 	view = $state<ViewMode>(DEFAULT_FILTERS.view);
@@ -46,6 +54,7 @@ export class HomeFilters {
 		this.dateTo = parsed.dateTo ?? null;
 		this.cinemas = parsed.cinemas ?? loadCinemaPreference() ?? [...allCinemaKeys];
 		this.techs = parsed.techs ?? [];
+		this.where = parsed.where ?? [];
 		this.showOnlyOv = parsed.showOnlyOv ?? DEFAULT_FILTERS.showOnlyOv;
 		this.query = parsed.query ?? '';
 		this.view = parsed.view ?? DEFAULT_FILTERS.view;
@@ -58,6 +67,7 @@ export class HomeFilters {
 			dateTo: this.dateTo,
 			cinemas: this.cinemas,
 			techs: this.techs,
+			where: this.where,
 			showOnlyOv: this.showOnlyOv,
 			query: this.query,
 			view: this.view,
@@ -92,6 +102,7 @@ export class HomeFilters {
 			cinemas: this.cinemas,
 			showOnlyOv: this.showOnlyOv,
 			selectedTechs: this.techs,
+			where: this.where,
 			query: this.query.trim()
 		};
 	}
@@ -105,6 +116,7 @@ export class HomeFilters {
 	get hasActiveFilters(): boolean {
 		return (
 			this.techs.length > 0 ||
+			this.where.length > 0 ||
 			this.showOnlyOv !== DEFAULT_FILTERS.showOnlyOv ||
 			this.query.trim() !== ''
 		);
@@ -115,6 +127,7 @@ export class HomeFilters {
 	}
 
 	toggleCinema(key: string): void {
+		this.where = [];
 		if (this.cinemas.includes(key)) {
 			if (this.cinemas.length === 1) return; // at least one cinema stays selected
 			this.cinemas = this.cinemas.filter((k) => k !== key);
@@ -126,23 +139,33 @@ export class HomeFilters {
 	}
 
 	selectOnlyCinema(key: string): void {
+		this.where = [];
 		this.cinemas = [key];
 		saveCinemaPreference(this.cinemas);
 	}
 
 	selectAllCinemas(): void {
+		this.where = [];
 		this.cinemas = [...allCinemaKeys];
 		saveCinemaPreference(this.cinemas);
 	}
 
 	toggleTech(tech: Tech): void {
+		this.where = [];
 		this.techs = this.techs.includes(tech)
 			? this.techs.filter((t) => t !== tech)
 			: [...this.techs, tech];
 	}
 
+	/** Drop one clause; the remaining ones (if any) keep deciding the cinemas. */
+	removeClause(index: number): void {
+		this.where = this.where.filter((_, i) => i !== index);
+		if (this.where.length > 0) this.cinemas = clauseCinemas(this.where);
+	}
+
 	clearFilters(): void {
 		this.techs = [];
+		this.where = [];
 		this.showOnlyOv = DEFAULT_FILTERS.showOnlyOv;
 		this.query = '';
 	}

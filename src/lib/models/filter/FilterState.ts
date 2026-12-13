@@ -1,5 +1,6 @@
 import type { Tech } from '../movie/SessionTags';
 import type { SortMode, ViewMode } from './ViewMode';
+import type { WhereClause } from './WhereClause';
 
 export interface FilterState {
 	/** First (or only) day shown, YYYY-MM-DD. */
@@ -8,6 +9,8 @@ export interface FilterState {
 	dateTo: string | null;
 	cinemas: string[];
 	techs: Tech[];
+	/** Cinema + tech alternatives; when non-empty they replace `cinemas` and `techs` for matching. */
+	where: WhereClause[];
 	showOnlyOv: boolean;
 	query: string;
 	view: ViewMode;

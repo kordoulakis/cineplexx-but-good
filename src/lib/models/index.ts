@@ -19,3 +19,4 @@ export type { FetchResult } from './api/FetchResult';
 export type { ViewMode, SortMode } from './filter/ViewMode';
 export type { FilterState } from './filter/FilterState';
 export type { SessionFilterOptions } from './filter/SessionFilterOptions';
+export type { WhereClause } from './filter/WhereClause';

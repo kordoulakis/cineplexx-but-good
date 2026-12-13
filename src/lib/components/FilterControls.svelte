@@ -2,7 +2,8 @@
 	import type { Tech } from '$lib/models/movie/SessionTags';
 	import type { HomeFilters } from '$lib/state/homeFilters.svelte';
 	import ToggleChip from '$lib/components/ToggleChip.svelte';
-	import { cinemas } from '$lib/data/cinemas';
+	import type { WhereClause } from '$lib/models/filter/WhereClause';
+	import { cinemas, getScheduleCinema } from '$lib/data/cinemas';
 	import { TECHS } from '$lib/utils/sessionTags';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import XIcon from '@lucide/svelte/icons/x';
@@ -15,6 +16,11 @@
 	);
 
 	let searchInput = $state<HTMLInputElement | null>(null);
+
+	const clauseLabel = (clause: WhereClause) => {
+		const name = getScheduleCinema(clause.cinema)?.name ?? clause.cinema;
+		return clause.techs.length > 0 ? `${name} · ${clause.techs.join(' + ')}` : name;
+	};
 </script>
 
 <div class="flex w-full flex-col gap-3">
@@ -60,6 +66,32 @@
 			OV / OmU only
 		</ToggleChip>
 	</div>
+
+	{#if filters.where.length > 0}
+		<div
+			class="flex flex-wrap items-center gap-2"
+			role="group"
+			aria-labelledby="where-filter-label"
+		>
+			<span
+				id="where-filter-label"
+				class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+				>Showing</span
+			>
+			{#each filters.where as clause, index (clauseLabel(clause))}
+				<button
+					type="button"
+					onclick={() => filters.removeClause(index)}
+					title="Remove this filter"
+					class="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary bg-primary pr-2 pl-3 text-sm font-semibold whitespace-nowrap text-primary-foreground transition-colors outline-none hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50"
+				>
+					{clauseLabel(clause)}
+					<XIcon class="size-3.5" aria-hidden="true" />
+					<span class="sr-only">(remove)</span>
+				</button>
+			{/each}
+		</div>
+	{/if}
 
 	<div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="cinema-filter-label">
 		<span
