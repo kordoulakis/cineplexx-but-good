@@ -4,7 +4,7 @@ import type { FilterState } from '$lib/models/filter/FilterState';
 import type { SortMode, ViewMode } from '$lib/models/filter/ViewMode';
 import type { Tech } from '$lib/models/movie/SessionTags';
 import { allCinemaKeys } from '$lib/data/cinemas';
-import { viennaToday } from '$lib/utils/dates';
+import { dateRange, viennaToday } from '$lib/utils/dates';
 import type { ScheduleFilters } from '$lib/utils/schedule';
 import { buildFilterParams, DEFAULT_FILTERS, parseFilters } from '$lib/utils/urlState';
 import { loadCinemaPreference, saveCinemaPreference } from './cinemaPreference';
@@ -21,6 +21,8 @@ export class HomeFilters {
 	today = $derived(viennaToday(now()));
 
 	date = $state('');
+	/** Last day of a date range, or null for a single day. */
+	dateTo = $state<string | null>(null);
 	cinemas = $state<string[]>([]);
 	techs = $state<Tech[]>([]);
 	showOnlyOv = $state(DEFAULT_FILTERS.showOnlyOv);
@@ -41,6 +43,7 @@ export class HomeFilters {
 		const today = viennaToday();
 		const parsed = parseFilters(params, today);
 		this.date = parsed.date ?? today;
+		this.dateTo = parsed.dateTo ?? null;
 		this.cinemas = parsed.cinemas ?? loadCinemaPreference() ?? [...allCinemaKeys];
 		this.techs = parsed.techs ?? [];
 		this.showOnlyOv = parsed.showOnlyOv ?? DEFAULT_FILTERS.showOnlyOv;
@@ -52,6 +55,7 @@ export class HomeFilters {
 	get state(): FilterState {
 		return {
 			date: this.date,
+			dateTo: this.dateTo,
 			cinemas: this.cinemas,
 			techs: this.techs,
 			showOnlyOv: this.showOnlyOv,
@@ -61,9 +65,26 @@ export class HomeFilters {
 		};
 	}
 
-	/** The date whose schedule is shown: "Now & soon" always looks at today. */
-	get activeDate(): string {
-		return this.view === 'now' ? this.today : this.date;
+	/** Is a multi-day range shown (rather than a single day)? "Now & soon" never is. */
+	get isRange(): boolean {
+		return this.view !== 'now' && this.dateTo !== null;
+	}
+
+	/** The dates whose schedules are shown: "Now & soon" always looks at today. */
+	get activeDates(): string[] {
+		if (this.view === 'now') return [this.today];
+		return this.dateTo ? dateRange(this.date, this.dateTo) : [this.date];
+	}
+
+	/** Show a single day (collapsing any range). */
+	selectDate(date: string): void {
+		this.date = date;
+		this.dateTo = null;
+	}
+
+	/** Collapse a range back to its first day. */
+	clearRange(): void {
+		this.dateTo = null;
 	}
 
 	get scheduleFilters(): ScheduleFilters {
@@ -77,7 +98,7 @@ export class HomeFilters {
 
 	/** Changes a stale "nothing found" result whenever the effective query changes. */
 	get signature(): string {
-		return JSON.stringify([this.activeDate, this.scheduleFilters]);
+		return JSON.stringify([this.activeDates, this.scheduleFilters]);
 	}
 
 	/** Are any of the "clearable" filters (techs, OV, search) away from their defaults? */

@@ -5,7 +5,7 @@
  */
 import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
 import { cinemas, getCinemaByApiId } from '$lib/data/cinemas';
-import { showtimeMs } from './dates';
+import { showtimeMs, viennaToday } from './dates';
 
 /**
  * How long after its start a session still counts as current: cinemas run ~15
@@ -62,4 +62,23 @@ export function groupSessionsByCinema(sessions: TrimmedSession[]): CinemaSession
 	return groups
 		.map((g) => ({ ...g, sessions: sortByShowtime(g.sessions) }))
 		.sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name));
+}
+
+export interface DaySessionGroup {
+	/** Vienna calendar date, YYYY-MM-DD. */
+	date: string;
+	sessions: TrimmedSession[];
+}
+
+/** Group sessions by their Vienna calendar day, chronologically. */
+export function groupSessionsByDay(sessions: TrimmedSession[]): DaySessionGroup[] {
+	const groups: DaySessionGroup[] = [];
+	for (const session of sortByShowtime(sessions)) {
+		const ms = showtimeMs(session.showtime);
+		const date = Number.isNaN(ms) ? session.showtime.slice(0, 10) : viennaToday(ms);
+		const last = groups.at(-1);
+		if (last?.date === date) last.sessions.push(session);
+		else groups.push({ date, sessions: [session] });
+	}
+	return groups;
 }
