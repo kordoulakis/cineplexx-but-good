@@ -76,13 +76,7 @@ export const cinemaLocations: CinemaLocation[] = [
 				screen_m2: 178,
 				special: ['4K', 'HFR', 'RealD 3D', 'Dolby Atmos', 'Cinegold']
 			},
-			{
-				id: 3,
-				seats: 108,
-				rows: 8,
-				screen_m2: 123,
-				special: ['Dolby Atmos', 'RealD 3D', 'Cinegold']
-			},
+			{ id: 3, seats: 108, rows: 8, screen_m2: 75, special: ['Cinegold Deluxe', '3D'] },
 			{ id: 4, seats: 62, rows: 8, screen_m2: 140, special: ['RealD 3D', 'Cinegold'] },
 			{ id: 5, seats: 172, rows: 9, screen_m2: 71, special: ['RealD 3D'] },
 			{ id: 6, seats: 189, rows: 14, screen_m2: 41, special: [] },
