@@ -5,8 +5,13 @@
 	import type { WhereClause } from '$lib/models/filter/WhereClause';
 	import { cinemas, getScheduleCinema } from '$lib/data/cinemas';
 	import { TECHS } from '$lib/utils/sessionTags';
+	import { goto } from '$app/navigation';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import XIcon from '@lucide/svelte/icons/x';
+	import { cn } from '$lib/utils';
+	import { withLayout } from '$lib/utils/urlState';
 
 	let { filters, availableTechs }: { filters: HomeFilters; availableTechs: Tech[] } = $props();
 
@@ -17,6 +22,71 @@
 
 	let searchInput = $state<HTMLInputElement | null>(null);
 
+	// Natural-language ("AI") search: an input mode only, so it isn't kept in the URL.
+	const AI_MAX_LENGTH = 200;
+	let aiMode = $state(false);
+	let aiText = $state('');
+	let aiPending = $state(false);
+	let aiError = $state<string | null>(null);
+	let aiController: AbortController | null = null;
+
+	const inputValue = $derived(aiMode ? aiText : filters.query);
+
+	function setInput(value: string) {
+		if (aiMode) {
+			aiText = value;
+			aiError = null;
+		} else {
+			filters.query = value;
+		}
+	}
+
+	function toggleAi() {
+		aiController?.abort();
+		aiMode = !aiMode;
+		aiPending = false;
+		aiError = null;
+		searchInput?.focus();
+	}
+
+	async function askAi() {
+		const text = aiText.trim();
+		if (!text || aiPending) return;
+		aiController?.abort();
+		const controller = new AbortController();
+		aiController = controller;
+		aiPending = true;
+		aiError = null;
+		try {
+			const response = await fetch('/api/ask', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ text, showOnlyOv: filters.showOnlyOv }),
+				signal: controller.signal
+			});
+			const body = (await response.json().catch(() => ({}))) as {
+				params?: string;
+				error?: string;
+			};
+			if (controller.signal.aborted) return;
+			if (!response.ok || typeof body.params !== 'string') {
+				aiError = body.error ?? 'AI search didn’t work this time.';
+				return;
+			}
+			// Keep how the results are laid out; the answer only sets filters.
+			const query = withLayout(body.params, filters);
+			aiMode = false;
+			await goto(query ? `/?${query}` : '/', { keepFocus: true, noScroll: true });
+		} catch {
+			if (!controller.signal.aborted) aiError = 'AI search didn’t respond. Please try again.';
+		} finally {
+			if (aiController === controller) {
+				aiPending = false;
+				aiController = null;
+			}
+		}
+	}
+
 	const clauseLabel = (clause: WhereClause) => {
 		const name = getScheduleCinema(clause.cinema)?.name ?? clause.cinema;
 		return clause.techs.length > 0 ? `${name} · ${clause.techs.join(' + ')}` : name;
@@ -25,36 +95,101 @@
 
 <div class="flex w-full flex-col gap-3">
 	<div class="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-		<div class="relative w-full sm:max-w-md">
-			<label for="movie-search" class="sr-only">Search movies</label>
-			<SearchIcon
-				class="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted-foreground"
-				aria-hidden="true"
-			/>
-			<input
-				bind:this={searchInput}
-				id="movie-search"
-				type="search"
-				bind:value={filters.query}
-				placeholder="Search movies…"
-				autocomplete="off"
-				enterkeyhint="search"
-				class="h-10 w-full rounded-full border border-border bg-background pr-10 pl-10 text-sm transition-shadow placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
-			/>
-			{#if filters.query}
-				<button
-					type="button"
-					aria-label="Clear search"
-					onclick={() => {
-						filters.query = '';
-						searchInput?.focus();
-					}}
-					class="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+		<form
+			class="w-full sm:max-w-md"
+			role="search"
+			onsubmit={(event) => {
+				event.preventDefault();
+				if (aiMode) void askAi();
+				else searchInput?.blur();
+			}}
+		>
+			<label for="movie-search" class="sr-only">
+				{aiMode ? 'Describe what you want to watch' : 'Search movies'}
+			</label>
+			<div class="relative">
+				{#if aiPending}
+					<LoaderCircleIcon
+						class="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 animate-spin text-primary"
+						aria-hidden="true"
+					/>
+				{:else if aiMode}
+					<SparklesIcon
+						class="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-primary"
+						aria-hidden="true"
+					/>
+				{:else}
+					<SearchIcon
+						class="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted-foreground"
+						aria-hidden="true"
+					/>
+				{/if}
+				<input
+					bind:this={searchInput}
+					id="movie-search"
+					type="search"
+					bind:value={() => inputValue, setInput}
+					placeholder={aiMode ? 'e.g. dune in imax this weekend' : 'Search movies…'}
+					maxlength={aiMode ? AI_MAX_LENGTH : undefined}
+					readonly={aiPending}
+					autocomplete="off"
+					enterkeyhint={aiMode ? 'go' : 'search'}
+					aria-describedby={aiError ? 'ai-search-error' : undefined}
+					class={cn(
+						'h-10 w-full rounded-full border border-border bg-background pr-18 pl-10 text-sm transition-shadow placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none',
+						aiMode && 'border-primary/50'
+					)}
+				/>
+				<div class="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-0.5">
+					{#if inputValue}
+						<button
+							type="button"
+							aria-label={aiMode ? 'Clear text' : 'Clear search'}
+							onclick={() => {
+								setInput('');
+								searchInput?.focus();
+							}}
+							class="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+						>
+							<XIcon class="size-4" aria-hidden="true" />
+						</button>
+					{/if}
+					<button
+						type="button"
+						aria-pressed={aiMode}
+						onclick={toggleAi}
+						title={aiMode
+							? 'Back to normal search'
+							: 'AI search: describe what you want, e.g. “dune in imax this weekend”'}
+						class={cn(
+							'flex h-7 items-center gap-1 rounded-full px-2 text-xs font-bold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+							aiMode
+								? 'bg-primary text-primary-foreground hover:bg-primary/85'
+								: 'text-muted-foreground hover:bg-muted hover:text-foreground'
+						)}
+					>
+						<SparklesIcon class="size-3.5" aria-hidden="true" />
+						AI
+					</button>
+				</div>
+			</div>
+			{#if aiError}
+				<p
+					id="ai-search-error"
+					role="alert"
+					class="mt-1.5 flex flex-wrap items-center gap-x-2 px-3 text-xs text-destructive"
 				>
-					<XIcon class="size-4" aria-hidden="true" />
-				</button>
+					{aiError}
+					<button
+						type="button"
+						onclick={toggleAi}
+						class="font-semibold text-muted-foreground underline underline-offset-4 hover:text-primary"
+					>
+						Use normal search
+					</button>
+				</p>
 			{/if}
-		</div>
+		</form>
 
 		<ToggleChip
 			tone="ov"

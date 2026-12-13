@@ -12,5 +12,13 @@
 	"preview_urls": true,
 	"observability": {
 		"enabled": true
-	}
+	},
+	// Per-IP limit for /api/ask (natural-language search, which calls Gemini).
+	"ratelimits": [
+		{
+			"name": "ASK_RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": { "limit": 10, "period": 60 }
+		}
+	]
 }

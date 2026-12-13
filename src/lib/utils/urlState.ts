@@ -178,6 +178,19 @@ export function toQueryString(params: URLSearchParams): string {
 }
 
 /**
+ * A filter query string (e.g. from AI search, which never sets the layout) with
+ * the current view and sort carried over. "Now & soon" ignores dates, so it isn't kept.
+ */
+export function withLayout(query: string, layout: Pick<FilterState, 'view' | 'sort'>): string {
+	const params = new URLSearchParams(query);
+	params.delete('view');
+	params.delete('sort');
+	if (layout.view === 'movies') params.set('view', layout.view);
+	if (layout.sort !== DEFAULT_FILTERS.sort) params.set('sort', layout.sort);
+	return toQueryString(params);
+}
+
+/**
  * Query params for the movie/cinema detail pages: `date` (omitted for today) and
  * `ov` (omitted when equal to the page's default).
  */
