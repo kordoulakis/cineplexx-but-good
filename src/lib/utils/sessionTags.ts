@@ -11,13 +11,24 @@
 import type { Availability, OvType, Tech } from '$lib/models/movie/SessionTags';
 
 /** Canonical technologies in display / filter order. */
-export const TECHS: readonly Tech[] = ['IMAX', 'DOLBY CINEMA', '4D', '3D', 'ATMOS', 'SUITE', '2D'];
+export const TECHS: readonly Tech[] = [
+	'IMAX',
+	'DOLBY CINEMA',
+	'ULTIMATE',
+	'4D',
+	'3D',
+	'ATMOS',
+	'SUITE',
+	'2D'
+];
 
 // Matched against tags ("DOLBY ATMOS", "MX4D"), concept attributes ("Suite") and,
-// for the hall-based ones, the screen name ("IMAX", "2 Dolby Cinema", "SUITE A").
+// for the hall-based ones, the screen name ("IMAX", "2 Dolby Cinema", "SUITE A",
+// "1 ULTIMATE") and the resolved hall's features ("RealD Ultimate Screen").
 const TECH_PATTERNS: Record<Tech, RegExp> = {
 	IMAX: /\bIMAX\b/,
 	'DOLBY CINEMA': /\bDOLBY CINEMA\b/,
+	ULTIMATE: /\bULTIMATE\b/, // RealD Ultimate Screen halls
 	'4D': /\b(?:MX4D|4DX|4D)\b/,
 	'3D': /\b3D\b/, // also matches "IMAX 3D", "REALD 3D"
 	ATMOS: /\bATMOS\b/, // "DOLBY ATMOS"
@@ -25,8 +36,8 @@ const TECH_PATTERNS: Record<Tech, RegExp> = {
 	'2D': /\b2D\b/
 };
 
-/** Techs that are a kind of hall, so the screen name alone is enough evidence. */
-const HALL_TECHS: readonly Tech[] = ['IMAX', 'DOLBY CINEMA', 'SUITE'];
+/** Techs that are a kind of hall, so the screen name (or the hall itself) is enough evidence. */
+const HALL_TECHS: readonly Tech[] = ['IMAX', 'DOLBY CINEMA', 'ULTIMATE', 'SUITE'];
 
 /** Old / alternative URL values that map onto a canonical tech (keeps shared links working). */
 export const TECH_ALIASES: Record<string, Tech> = {
@@ -34,17 +45,28 @@ export const TECH_ALIASES: Record<string, Tech> = {
 	MX4D: '4D',
 	DOLBY: 'DOLBY CINEMA',
 	DOLBYCINEMA: 'DOLBY CINEMA',
-	'DOLBY-CINEMA': 'DOLBY CINEMA'
+	'DOLBY-CINEMA': 'DOLBY CINEMA',
+	'REALD ULTIMATE': 'ULTIMATE',
+	'REALD ULTIMATE SCREEN': 'ULTIMATE',
+	'ULTIMATE SCREEN': 'ULTIMATE'
 };
 
-/** Reduce raw tags / concept attributes + screen name to the canonical techs, in display order. */
-export function normalizeTechs(tags: string[], screenName = ''): Tech[] {
+/**
+ * Reduce raw tags / concept attributes + screen name to the canonical techs, in
+ * display order. `hallFeatures` is the resolved hall's `special` list from
+ * `cinemas.ts` (see `resolveScreen`), for halls whose name doesn't say what they are.
+ */
+export function normalizeTechs(
+	tags: string[],
+	screenName = '',
+	hallFeatures: string[] = []
+): Tech[] {
 	const upper = tags.map((t) => t.toUpperCase());
-	const screen = screenName.toUpperCase();
+	const hall = [screenName, ...hallFeatures].map((t) => t.toUpperCase());
 	return TECHS.filter(
 		(tech) =>
 			upper.some((tag) => TECH_PATTERNS[tech].test(tag)) ||
-			(HALL_TECHS.includes(tech) && TECH_PATTERNS[tech].test(screen))
+			(HALL_TECHS.includes(tech) && hall.some((h) => TECH_PATTERNS[tech].test(h)))
 	);
 }
 
