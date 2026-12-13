@@ -7,8 +7,9 @@
  *
  * For every cinema we fetch showtimes for, it samples a few upcoming sessions per
  * hall (`screenName`), reads their seat plans and compares the most common seat
- * count (wheelchair spaces left out, as in the app's "seats left") with our data;
- * a differing row count is shown as a hint. Screen names that don't map to a hall
+ * count (wheelchair spaces left out, as in the app's "seats left") with our data.
+ * Rows aren't compared: the seat plan splits rows differently from Cineplexx's
+ * official hall info (suites, VIP rows). Screen names that don't map to a hall
  * are listed with a ready-to-paste `screens` entry.
  *
  * Exit code: 0 all good, 1 drift found, 2 nothing drifted but some lookups failed.
@@ -232,18 +233,13 @@ async function main() {
 				console.log(`  ! ${name} ${hall} ${result.error}`);
 				continue;
 			}
-			const { seats, rows } = result.live;
-			// Only seats count as drift; a differing row count is shown alongside as a hint.
-			const varies = result.variants?.length ? `, some plans ${result.variants.join('/')}` : '';
-			const rowsNote =
-				result.screen.rows !== undefined && result.screen.rows !== rows
-					? ` (rows ${result.screen.rows} → ${rows}${varies})`
-					: varies && ` (${varies.slice(2)})`;
+			const { seats } = result.live;
+			const note = result.variants?.length ? ` (some plans ${result.variants.join('/')})` : '';
 			if (result.screen.seats !== seats) {
 				drift++;
-				console.log(`  ✗ ${name} ${hall} seats ${result.screen.seats} → ${seats}${rowsNote}`);
+				console.log(`  ✗ ${name} ${hall} seats ${result.screen.seats} → ${seats}${note}`);
 			} else {
-				console.log(`  ✓ ${name} ${hall} ${seats} seats${rowsNote}`);
+				console.log(`  ✓ ${name} ${hall} ${seats} seats${note}`);
 			}
 		}
 
@@ -256,7 +252,9 @@ async function main() {
 			console.log(`  ! ${error}`);
 		}
 		if (unmapped.length > 0) {
-			console.log(`\n  Add to ${location.slug}.screens (fill in screen_m2 and special):`);
+			console.log(
+				`\n  Add to ${location.slug}.screens (rows are from the seat plan; take rows, screen_m2 and special from the hall info):`
+			);
 			for (const result of unmapped) console.log(`    ${pasteEntry(result)}`);
 		}
 		console.log('');

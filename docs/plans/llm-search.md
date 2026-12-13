@@ -38,8 +38,9 @@ Live `screenName` values (Dec 2026): Apollo `IMAX`, `Saal N`; Donau Zentrum `IMA
 `Saal N`; Millennium `1 ULTIMATE`, `2 Dolby Cinema`, `MX4D`, `Saal 3`, `Saal 9`; SCS `3 ULTIMATE`,
 `IMAX`, `Suite A–D`, `UNIQUE`, `Saal N`.
 
-Gotcha: Millennium **Screen 3** is a RealD Ultimate Screen in `cinemas.ts` but upstream calls it
-`Saal 3`, so matching "ULTIMATE" in the screen name is not enough. Resolve the hall instead:
+Gotcha: hall type isn't always in the name. SCS's `UNIQUE` hall has a RealD Ultimate Screen (as do
+Millennium 1 and SCS 3, whose names say `ULTIMATE`), so matching "ULTIMATE" in the screen name is
+not enough. Resolve the hall instead:
 
 1. `resolveScreen(cinemaSlug, screenName): Screen | null` in `src/lib/utils/halls.ts` — leading or
    trailing number (`Saal 3`, `1 ULTIMATE`) → `Screen.id`; named halls via a small per-cinema alias
