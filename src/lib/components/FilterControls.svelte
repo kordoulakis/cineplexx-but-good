@@ -90,8 +90,8 @@
 				return;
 			}
 			// Keep how the results are laid out; the answer only sets filters.
+			// Stay in AI mode with the text kept, so the request can be refined and asked again.
 			const query = withLayout(body.params, filters);
-			aiMode = false;
 			await goto(query ? `/?${query}` : '/', { keepFocus: true, noScroll: true });
 			// Let the page apply the new URL, then jump ahead if those dates turn out empty.
 			await tick();
