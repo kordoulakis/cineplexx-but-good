@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CinemaCard from '$lib/components/CinemaCard.svelte';
 	import PageMeta from '$lib/components/PageMeta.svelte';
+	import * as Select from '$lib/components/ui/select';
 	import { cinemaLocations, cinemas } from '$lib/data/cinemas';
 	import { cinemaStats } from '$lib/utils/cinemaStats';
 
@@ -12,6 +13,7 @@
 		{ value: 'name', label: 'Name (A–Z)' }
 	];
 	let sortBy = $state<SortKey>('screen');
+	const sortLabel = $derived(sortOptions.find((o) => o.value === sortBy)?.label);
 
 	// Unknown values (no screen data) always sort last.
 	const desc = (a: number | null, b: number | null) => (b ?? -1) - (a ?? -1);
@@ -65,15 +67,16 @@
 			>
 				Order by
 			</label>
-			<select
-				id="sort-cinemas"
-				bind:value={sortBy}
-				class="h-9 rounded-full border border-border bg-background py-0 pr-8 pl-4 text-base font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none sm:text-sm"
-			>
-				{#each sortOptions as option (option.value)}
-					<option value={option.value}>{option.label}</option>
-				{/each}
-			</select>
+			<Select.Root type="single" bind:value={() => sortBy, (v) => (sortBy = v as SortKey)}>
+				<Select.Trigger id="sort-cinemas" class="h-9 rounded-full pr-3 pl-4 font-semibold">
+					{sortLabel}
+				</Select.Trigger>
+				<Select.Content align="end">
+					{#each sortOptions as option (option.value)}
+						<Select.Item value={option.value} label={option.label} />
+					{/each}
+				</Select.Content>
+			</Select.Root>
 		</div>
 	</div>
 
