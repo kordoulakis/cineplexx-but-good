@@ -11,6 +11,8 @@
 	import ScheduleByCinema from '$lib/components/ScheduleByCinema.svelte';
 	import ViewSwitch from '$lib/components/ViewSwitch.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import type { SortMode } from '$lib/models';
+	import * as Select from '$lib/components/ui/select';
 	import { now } from '$lib/state/clock.svelte';
 	import { HomeFilters } from '$lib/state/homeFilters.svelte';
 	import { ScheduleResource } from '$lib/state/schedule.svelte';
@@ -26,6 +28,11 @@
 	} from '$lib/utils/schedule';
 
 	const filters = new HomeFilters();
+	const sortOptions: { value: SortMode; label: string }[] = [
+		{ value: 'time', label: 'Next showtime' },
+		{ value: 'title', label: 'Title (A–Z)' }
+	];
+	const sortLabel = $derived(sortOptions.find((o) => o.value === filters.sort)?.label);
 	const schedule = new ScheduleResource(() => filters.activeDates);
 
 	const nowMs = $derived(now());
@@ -150,14 +157,22 @@
 				{/if}
 				{#if filters.view !== 'now'}
 					<label for="sort-movies" class="sr-only">Sort movies</label>
-					<select
-						id="sort-movies"
-						bind:value={filters.sort}
-						class="h-8 rounded-full border border-border bg-background py-0 pr-8 pl-3 text-xs font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none"
+					<Select.Root
+						type="single"
+						bind:value={() => filters.sort, (v) => (filters.sort = v as SortMode)}
 					>
-						<option value="time">Next showtime</option>
-						<option value="title">Title (A–Z)</option>
-					</select>
+						<Select.Trigger
+							id="sort-movies"
+							class="h-8 rounded-full pr-2.5 pl-3 text-xs font-semibold"
+						>
+							{sortLabel}
+						</Select.Trigger>
+						<Select.Content align="end">
+							{#each sortOptions as option (option.value)}
+								<Select.Item value={option.value} label={option.label} />
+							{/each}
+						</Select.Content>
+					</Select.Root>
 				{/if}
 			</div>
 		</div>
