@@ -122,8 +122,9 @@
 			role="search"
 			onsubmit={(event) => {
 				event.preventDefault();
+				// Closes the on-screen keyboard so the results are visible.
+				searchInput?.blur();
 				if (aiMode) void askAi();
-				else searchInput?.blur();
 			}}
 		>
 			<label for="movie-search" class="sr-only">
