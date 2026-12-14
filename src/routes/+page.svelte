@@ -153,7 +153,7 @@
 					<select
 						id="sort-movies"
 						bind:value={filters.sort}
-						class="h-8 rounded-full border border-border bg-background py-0 pr-8 pl-3 text-xs font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none"
+						class="h-8 rounded-full border border-border bg-background py-0 pr-8 pl-3 text-base font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none sm:text-xs"
 					>
 						<option value="time">Next showtime</option>
 						<option value="title">Title (A–Z)</option>

@@ -158,7 +158,8 @@
 					enterkeyhint={aiMode ? 'go' : 'search'}
 					aria-describedby={aiError ? 'ai-search-error' : undefined}
 					class={cn(
-						'h-10 w-full rounded-full border border-border bg-background pr-18 pl-10 text-base transition-shadow placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:appearance-none',
+						'h-10 w-full rounded-full border border-border bg-background pl-10 text-base transition-shadow placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:appearance-none',
+						inputValue ? 'pr-24' : 'pr-20',
 						aiMode && 'border-primary/50'
 					)}
 				/>
@@ -184,13 +185,13 @@
 							? 'Back to normal search'
 							: 'AI search: describe what you want, e.g. “dune in imax this weekend”'}
 						class={cn(
-							'flex h-7 items-center gap-1 rounded-full px-2 text-xs font-bold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+							'flex h-8 items-center gap-1 rounded-full px-2.5 text-sm font-bold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 							aiMode
 								? 'bg-primary text-primary-foreground hover:bg-primary/85'
 								: 'text-muted-foreground hover:bg-muted hover:text-foreground'
 						)}
 					>
-						<SparklesIcon class="size-3.5" aria-hidden="true" />
+						<SparklesIcon class="size-4" aria-hidden="true" />
 						AI
 					</button>
 				</div>

@@ -68,7 +68,7 @@
 			<select
 				id="sort-cinemas"
 				bind:value={sortBy}
-				class="h-9 rounded-full border border-border bg-background py-0 pr-8 pl-4 text-sm font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none"
+				class="h-9 rounded-full border border-border bg-background py-0 pr-8 pl-4 text-base font-semibold focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none sm:text-sm"
 			>
 				{#each sortOptions as option (option.value)}
 					<option value={option.value}>{option.label}</option>
