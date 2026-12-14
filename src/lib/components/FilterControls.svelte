@@ -158,7 +158,7 @@
 					enterkeyhint={aiMode ? 'go' : 'search'}
 					aria-describedby={aiError ? 'ai-search-error' : undefined}
 					class={cn(
-						'h-10 w-full rounded-full border border-border bg-background pr-18 pl-10 text-sm transition-shadow placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none',
+						'h-10 w-full rounded-full border border-border bg-background pr-18 pl-10 text-base transition-shadow placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:appearance-none',
 						aiMode && 'border-primary/50'
 					)}
 				/>
