@@ -15,6 +15,9 @@ export const CINEMA_TIMEZONE = 'Europe/Vienna';
 /** Furthest day ahead the app offers / the API proxies (schedules are rarely published further). */
 export const MAX_DAYS_AHEAD = 90;
 
+/** Longest date range (in days, both ends included) the home page loads at once. */
+export const MAX_RANGE_DAYS = 7;
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Today's date in Vienna as YYYY-MM-DD, or the Vienna date at the given instant. */
@@ -42,6 +45,12 @@ export function addDays(date: string, days: number): string {
 /** Number of calendar days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: string, to: string): number {
 	return parseDate(to).compare(parseDate(from));
+}
+
+/** Every date from `from` to `to`, both included (empty when `to` is before `from`). */
+export function dateRange(from: string, to: string): string[] {
+	const length = daysBetween(from, to) + 1;
+	return Array.from({ length: Math.max(0, length) }, (_, i) => addDays(from, i));
 }
 
 // Formatters are created once; Intl formatter construction is comparatively slow.

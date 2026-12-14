@@ -26,7 +26,7 @@
 	} from '$lib/utils/schedule';
 
 	const filters = new HomeFilters();
-	const schedule = new ScheduleResource(() => filters.activeDate);
+	const schedule = new ScheduleResource(() => filters.activeDates);
 
 	const nowMs = $derived(now());
 	const data = $derived(schedule.data ?? {});
@@ -56,14 +56,33 @@
 	);
 	const anyMatches = $derived(showtimeCount > 0);
 	const techOptions = $derived(availableTechs(data, filters.cinemas));
-	const dateLabel = $derived(formatDateLabel(filters.date, filters.today));
-	// "today" / "tomorrow" / "on Sat 6 Dec", for use inside a sentence.
+	const isRange = $derived(filters.isRange);
+	const dateLabel = $derived(
+		isRange && filters.dateTo
+			? `${formatDateLabel(filters.date, filters.today)} – ${formatDateLabel(filters.dateTo, filters.today)}`
+			: formatDateLabel(filters.date, filters.today)
+	);
+	// "today" / "tomorrow" / "on Sat 6 Dec" / "from Today – Sun 7 Dec", for use inside a sentence.
 	const datePhrase = $derived(
-		dateLabel === 'Today' || dateLabel === 'Tomorrow' ? dateLabel.toLowerCase() : `on ${dateLabel}`
+		isRange
+			? `from ${dateLabel}`
+			: dateLabel === 'Today' || dateLabel === 'Tomorrow'
+				? dateLabel.toLowerCase()
+				: `on ${dateLabel}`
 	);
 	const failedCinemas = $derived(filters.cinemas.filter((key) => data[key] && !data[key].ok));
 	const allSelectedFailed = $derived(
 		!!schedule.data && failedCinemas.length === filters.cinemas.length
+	);
+
+	// An AI search that found something needs no automatic jump to a later date.
+	$effect(() => {
+		if (filters.shouldAutoNext && schedule.data && !schedule.loading && anyMatches) {
+			filters.autoNextFor = null;
+		}
+	});
+	const jumpNotice = $derived(
+		filters.jumpedFrom?.signature === filters.signature ? filters.jumpedFrom.label : null
 	);
 </script>
 
@@ -78,7 +97,13 @@
 		class="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75"
 	>
 		<div class="mx-auto w-full max-w-7xl px-4 py-2">
-			<DateStrip bind:value={filters.date} today={filters.today} label="Showtime date" />
+			<DateStrip
+				bind:value={() => filters.date, (date) => filters.selectDate(date)}
+				rangeEnd={filters.dateTo}
+				onClearRange={() => filters.clearRange()}
+				today={filters.today}
+				label="Showtime date"
+			/>
 		</div>
 	</div>
 {/if}
@@ -137,6 +162,12 @@
 			</div>
 		</div>
 
+		{#if jumpNotice}
+			<p class="-mt-3 text-sm text-muted-foreground" role="status">
+				Nothing matched {jumpNotice}, so this is the next date that does.
+			</p>
+		{/if}
+
 		{#if filters.view !== 'cinema' && failedCinemas.length > 0}
 			<ErrorBanner
 				compact
@@ -150,13 +181,20 @@
 			<ScheduleByCinema
 				{sections}
 				date={filters.date}
+				byDay={isRange}
 				onRetry={() => schedule.reload()}
 				retrying={schedule.loading}
 			/>
 		{:else if filters.view === 'movies' && anyMatches}
 			<div class="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 				{#each mergedMovies as movie (movie.slug)}
-					<MovieCard {movie} sessions={movie.filteredSessions} date={filters.date} groupByCinema />
+					<MovieCard
+						{movie}
+						sessions={movie.filteredSessions}
+						date={filters.date}
+						groupByCinema
+						byDay={isRange}
+					/>
 				{/each}
 			</div>
 		{:else if filters.view === 'now' && anyMatches}
@@ -180,9 +218,14 @@
 				>
 					{#key filters.signature}
 						<NextDateButton
-							from={filters.date}
+							from={filters.dateTo ?? filters.date}
 							matches={(s) => hasMatches(s, scheduleFilters)}
-							onFound={(date) => (filters.date = date)}
+							auto={filters.shouldAutoNext}
+							onFound={(date) =>
+								filters.shouldAutoNext
+									? filters.jumpTo(date, datePhrase)
+									: filters.selectDate(date)}
+							onNotFound={() => (filters.autoNextFor = null)}
 						/>
 					{/key}
 					{#if filters.hasActiveFilters}

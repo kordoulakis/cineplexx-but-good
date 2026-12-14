@@ -6,8 +6,10 @@
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import XIcon from '@lucide/svelte/icons/x';
 	import {
 		addDays,
+		dateRange,
 		daysBetween,
 		formatDayMonth,
 		formatShortDate,
@@ -21,7 +23,9 @@
 		today,
 		days = 8,
 		marks = undefined,
-		label = 'Date'
+		label = 'Date',
+		rangeEnd = null,
+		onClearRange = undefined
 	}: {
 		/** Selected date, YYYY-MM-DD. */
 		value: string;
@@ -32,12 +36,19 @@
 		/** Optional per-day marker: true = has screenings, false = none, undefined = unknown. */
 		marks?: (date: string) => boolean | undefined;
 		label?: string;
+		/** Last day of a date range starting at `value`, highlighted with it; null for one day. */
+		rangeEnd?: string | null;
+		/** Collapse the range back to `value` (shows a clear button while a range is active). */
+		onClearRange?: () => void;
 	} = $props();
 
 	const lastDate = $derived(addDays(today, MAX_DAYS_AHEAD));
 	const stripDates = $derived(Array.from({ length: days }, (_, i) => addDays(today, i)));
-	const outsideStrip = $derived(!stripDates.includes(value));
-	const pills = $derived(outsideStrip ? [...stripDates, value] : stripDates);
+	const selectedDates = $derived(rangeEnd ? dateRange(value, rangeEnd) : [value]);
+	const pills = $derived([
+		...stripDates,
+		...selectedDates.filter((date) => !stripDates.includes(date))
+	]);
 
 	let calendarOpen = $state(false);
 	let scroller = $state<HTMLElement | null>(null);
@@ -78,7 +89,8 @@
 		class="no-scrollbar flex min-w-0 flex-1 snap-x scroll-px-1 gap-1.5 overflow-x-auto px-0.5 py-1"
 	>
 		{#each pills as date (date)}
-			{@const selected = date === value}
+			{@const selected = selectedDates.includes(date)}
+			{@const inside = selected && date !== value && date !== rangeEnd}
 			{@const mark = marks?.(date)}
 			<button
 				type="button"
@@ -91,16 +103,18 @@
 				onclick={() => select(date)}
 				class={cn(
 					'flex min-w-15 shrink-0 snap-start flex-col items-center rounded-lg border px-2.5 py-1 leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-					selected
-						? 'border-primary bg-primary text-primary-foreground'
-						: 'border-border bg-background hover:border-foreground/30',
+					inside
+						? 'border-primary/40 bg-primary/15 text-foreground'
+						: selected
+							? 'border-primary bg-primary text-primary-foreground'
+							: 'border-border bg-background hover:border-foreground/30',
 					mark === false && !selected && 'text-muted-foreground'
 				)}
 			>
 				<span
 					class={cn(
 						'text-[11px] font-semibold tracking-wide uppercase',
-						!selected && 'text-muted-foreground'
+						(!selected || inside) && 'text-muted-foreground'
 					)}>{dayLabel(date)}</span
 				>
 				<span class="text-sm font-bold tabular-nums">{formatDayMonth(date)}</span>
@@ -108,7 +122,11 @@
 					<span
 						class={cn(
 							'mt-0.5 size-1.5 rounded-full',
-							mark === true ? (selected ? 'bg-primary-foreground' : 'bg-ov') : 'bg-transparent'
+							mark === true
+								? selected && !inside
+									? 'bg-primary-foreground'
+									: 'bg-ov'
+								: 'bg-transparent'
 						)}
 						aria-hidden="true"
 					></span>
@@ -126,6 +144,18 @@
 	>
 		<ChevronRightIcon />
 	</Button>
+
+	{#if rangeEnd && onClearRange}
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Show only {formatShortDate(value)}"
+			title="Show only {formatShortDate(value)}"
+			onclick={onClearRange}
+		>
+			<XIcon />
+		</Button>
+	{/if}
 
 	<Popover.Root bind:open={calendarOpen}>
 		<Popover.Trigger>

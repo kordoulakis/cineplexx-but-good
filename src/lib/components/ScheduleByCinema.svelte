@@ -10,11 +10,14 @@
 	let {
 		sections,
 		date,
+		byDay = false,
 		onRetry,
 		retrying = false
 	}: {
 		sections: CinemaSection[];
 		date: string;
+		/** A date range is shown: put showtimes under day headings. */
+		byDay?: boolean;
 		onRetry: () => void;
 		retrying?: boolean;
 	} = $props();
@@ -61,14 +64,15 @@
 				<ErrorBanner compact title="Couldn’t load {name}." {onRetry} {retrying} />
 			{:else if section.movies.length === 0}
 				<p class="text-sm text-muted-foreground italic">
-					No matching screenings at {name} on this date.
+					No matching screenings at {name}
+					{byDay ? 'in these days' : 'on this date'}.
 				</p>
 			{:else}
 				<div
 					class="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
 				>
 					{#each section.movies as movie (movie.id)}
-						<MovieCard {movie} sessions={movie.filteredSessions} {date} />
+						<MovieCard {movie} sessions={movie.filteredSessions} {date} {byDay} />
 					{/each}
 				</div>
 			{/if}

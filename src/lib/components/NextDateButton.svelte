@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
+	import { untrack } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { findNextMatchingDate } from '$lib/state/schedule.svelte';
 
@@ -7,6 +8,8 @@
 		from,
 		matches,
 		onFound,
+		onNotFound = undefined,
+		auto = false,
 		label = 'Go to next available date',
 		notFoundText = 'Nothing matching in the published schedule. Try loosening your filters.'
 	}: {
@@ -14,6 +17,10 @@
 		from: string;
 		matches: (schedule: CinemaSchedules) => boolean;
 		onFound: (date: string) => void;
+		/** Called when the search ends without finding a date. */
+		onNotFound?: () => void;
+		/** Start searching as soon as the button appears, without a click. */
+		auto?: boolean;
 		label?: string;
 		notFoundText?: string;
 	} = $props();
@@ -32,8 +39,20 @@
 		if (current.signal.aborted) return;
 		searching = false;
 		if (date) onFound(date);
-		else notFound = true;
+		else {
+			notFound = true;
+			onNotFound?.();
+		}
 	}
+
+	// Start by itself when `auto` is (or becomes) true; the parent re-keys this
+	// component when the filters change, so each view searches at most once.
+	$effect(() => {
+		if (!auto) return;
+		untrack(() => {
+			if (!searching && !notFound) void search();
+		});
+	});
 
 	// Leaving the page (or the parent re-keying this button on a filter change) cancels the search.
 	$effect(() => () => controller?.abort());

@@ -1,13 +1,13 @@
 /**
  * Client-side access to `/api/movies`: one shared, reactive per-date cache with
  * in-flight de-duplication, a `ScheduleResource` that tracks a date and ignores
- * out-of-date responses, and helpers for prefetching and "next date" searches.
+ * out-of-date responses (and merges date ranges), and helpers for prefetching and "next date" searches.
  */
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
 import { addDays, daysBetween, MAX_DAYS_AHEAD, viennaToday } from '$lib/utils/dates';
-import { isEmptySchedule } from '$lib/utils/schedule';
+import { isEmptySchedule, mergeScheduleDays } from '$lib/utils/schedule';
 
 interface Entry {
 	data: CinemaSchedules;
@@ -89,25 +89,46 @@ export async function findNextMatchingDate(
 	return null;
 }
 
+const RANGE_CONCURRENCY = 2;
+
+/** Load several days, a couple at a time (each day is already one request per cinema upstream). */
+async function loadSchedules(dates: string[], force: boolean): Promise<CinemaSchedules[]> {
+	const results: CinemaSchedules[] = new Array(dates.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < dates.length) {
+			const index = next++;
+			results[index] = await loadSchedule(dates[index], { force });
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(RANGE_CONCURRENCY, dates.length) }, worker));
+	return results;
+}
+
 /**
- * Reactive schedule for whatever date `getDate` returns (`null` = load nothing).
- * Switching dates shows cached data instantly; otherwise `data` is cleared while
- * loading. Responses for a date that is no longer selected are discarded, so
- * rapid date changes can never leave the wrong day on screen.
+ * Reactive schedule for whatever date (or dates) `getDates` returns (`null` =
+ * load nothing). Several dates are merged into one schedule (`mergeScheduleDays`)
+ * so the views can show a range like a single day. Switching dates shows cached
+ * data instantly; otherwise `data` is cleared while loading. Responses for dates
+ * that are no longer selected are discarded, so rapid date changes can never
+ * leave the wrong days on screen.
  */
 export class ScheduleResource {
 	data = $state<CinemaSchedules | null>(null);
 	loading = $state(true);
 	error = $state<string | null>(null);
 
-	#getDate: () => string | null;
+	#getDates: () => string[] | null;
 	#token = 0;
 
-	constructor(getDate: () => string | null) {
-		this.#getDate = getDate;
+	constructor(getDates: () => string | string[] | null) {
+		this.#getDates = () => {
+			const value = getDates();
+			return value === null ? null : Array.isArray(value) ? value : [value];
+		};
 		$effect(() => {
-			const date = getDate();
-			untrack(() => void this.#load(date, false));
+			const dates = this.#getDates();
+			untrack(() => void this.#load(dates, false));
 		});
 	}
 
@@ -116,25 +137,26 @@ export class ScheduleResource {
 		return !!this.data && !isComplete(this.data);
 	}
 
-	/** Refetch the current date, bypassing the client cache (used by Retry buttons). */
+	/** Refetch the current dates, bypassing the client cache (used by Retry buttons). */
 	reload(): void {
-		void this.#load(untrack(this.#getDate), true);
+		void this.#load(untrack(this.#getDates), true);
 	}
 
-	async #load(date: string | null, force: boolean) {
+	async #load(dates: string[] | null, force: boolean) {
 		const token = ++this.#token;
-		if (date === null) {
+		if (dates === null || dates.length === 0) {
 			this.data = null;
 			this.error = null;
 			this.loading = false;
 			return;
 		}
-		const cached = untrack(() => cache.get(date));
-		if (cached && !force) {
-			this.data = cached.data;
+		const cached = untrack(() => dates.map((date) => cache.get(date)));
+		const allCached = cached.every((entry) => entry !== undefined);
+		if (allCached && !force) {
+			this.data = mergeScheduleDays(cached.map((entry) => entry!.data));
 			this.error = null;
 			this.loading = false;
-			if (isFresh(cached, date)) return;
+			if (cached.every((entry, i) => isFresh(entry!, dates[i]))) return;
 			// Stale: keep showing it and refresh quietly below.
 		} else {
 			if (!force) this.data = null;
@@ -143,9 +165,9 @@ export class ScheduleResource {
 		}
 
 		try {
-			const data = await loadSchedule(date, { force });
+			const days = await loadSchedules(dates, force);
 			if (token !== this.#token) return;
-			this.data = data;
+			this.data = mergeScheduleDays(days);
 			this.error = null;
 		} catch (err) {
 			if (token !== this.#token) return;

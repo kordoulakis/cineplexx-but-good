@@ -7,19 +7,36 @@ import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
 import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
 import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
 import type { SessionFilterOptions } from '$lib/models/filter/SessionFilterOptions';
+import type { WhereClause } from '$lib/models/filter/WhereClause';
+import { allCinemaKeys, getCinemaByApiId } from '$lib/data/cinemas';
 
-/** Does a single session pass the active OV + technology filters? */
+/** Does a single session pass the active OV + technology (or cinema + technology) filters? */
 export function sessionMatchesFilters(
 	session: TrimmedSession,
-	{ showOnlyOv, selectedTechs }: SessionFilterOptions
+	{ showOnlyOv, selectedTechs, where = [] }: SessionFilterOptions
 ): boolean {
 	if (showOnlyOv && !session.isOv) return false;
+	if (where.length > 0) return sessionMatchesWhere(session, where);
 	return selectedTechs.every((tech) => session.techs.includes(tech));
+}
+
+/** Is the session at one clause's cinema, with all of that clause's techs? */
+export function sessionMatchesWhere(session: TrimmedSession, where: WhereClause[]): boolean {
+	const cinema = getCinemaByApiId(session.cinemaId)?.key;
+	return where.some(
+		(clause) =>
+			clause.cinema === cinema && clause.techs.every((tech) => session.techs.includes(tech))
+	);
+}
+
+/** The cinemas the clauses refer to, in schedule order. */
+export function clauseCinemas(where: WhereClause[]): string[] {
+	return allCinemaKeys.filter((key) => where.some((clause) => clause.cinema === key));
 }
 
 // Strip everything but letters/digits so "spiderman" matches "Spider-Man" and
 // "amelie" matches "Amélie".
-const normalizeForSearch = (value: string) =>
+export const normalizeForSearch = (value: string) =>
 	value
 		.normalize('NFKD')
 		.replace(/[̀-ͯ]/g, '')

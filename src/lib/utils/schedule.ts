@@ -10,6 +10,7 @@ import type { Tech } from '$lib/models/movie/SessionTags';
 import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
 import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
 import type { SortMode } from '$lib/models/filter/ViewMode';
+import type { WhereClause } from '$lib/models/filter/WhereClause';
 import { cinemas } from '$lib/data/cinemas';
 import { showtimeMs } from './dates';
 import { matchesQuery, mergeMoviesBySlug, sessionMatchesFilters } from './filters';
@@ -20,6 +21,8 @@ export interface ScheduleFilters {
 	cinemas: string[];
 	showOnlyOv: boolean;
 	selectedTechs: Tech[];
+	/** Cinema + tech alternatives (replace `selectedTechs` when non-empty; see `sessionMatchesFilters`). */
+	where?: WhereClause[];
 	query: string;
 }
 
@@ -108,6 +111,39 @@ export function availableTechs(sched: CinemaSchedules, cinemaKeys: string[]): Te
 		}
 	}
 	return TECHS.filter((t) => present.has(t));
+}
+
+/**
+ * Combine several days' schedules into one, so the views can show a date range
+ * as if it were a single day: per cinema, each film's sessions from every day
+ * are concatenated. A cinema that failed on any of the days counts as failed
+ * (its list would be silently incomplete otherwise).
+ */
+export function mergeScheduleDays(days: CinemaSchedules[]): CinemaSchedules {
+	if (days.length === 1) return days[0];
+	const merged: CinemaSchedules = {};
+	const keys = new Set(days.flatMap((day) => Object.keys(day)));
+	for (const key of keys) {
+		const results = days.map((day) => day[key]).filter((r) => r !== undefined);
+		const failed = results.find((r) => !r.ok);
+		if (failed) {
+			merged[key] = failed;
+			continue;
+		}
+		const byId = new Map<string, TrimmedMovie>();
+		for (const result of results) {
+			if (!result.ok) continue;
+			for (const movie of result.data) {
+				const existing = byId.get(movie.id);
+				byId.set(
+					movie.id,
+					existing ? { ...existing, sessions: [...existing.sessions, ...movie.sessions] } : movie
+				);
+			}
+		}
+		merged[key] = { ok: true, data: [...byId.values()] };
+	}
+	return merged;
 }
 
 export const NOW_WINDOW_AHEAD_MS = 6 * 60 * 60 * 1000; // surface sessions up to 6h out

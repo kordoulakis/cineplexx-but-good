@@ -8,9 +8,9 @@
 	import FilmIcon from '@lucide/svelte/icons/film';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import PlayIcon from '@lucide/svelte/icons/play';
-	import { daysBetween, formatDayMonth, isValidDate } from '$lib/utils/dates';
+	import { daysBetween, formatDayMonth, formatShortDate, isValidDate } from '$lib/utils/dates';
 	import { formatRating } from '$lib/utils/ratings';
-	import { groupSessionsByCinema } from '$lib/utils/sessions';
+	import { groupSessionsByCinema, groupSessionsByDay } from '$lib/utils/sessions';
 	import { TECHS } from '$lib/utils/sessionTags';
 	import { hrefWithDate } from '$lib/utils/urlState';
 	import { cn } from '$lib/utils';
@@ -19,7 +19,8 @@
 		movie,
 		sessions,
 		date = undefined,
-		groupByCinema = false
+		groupByCinema = false,
+		byDay = false
 	}: {
 		movie: TrimmedMovie;
 		/** The (already filtered, chronological) sessions to show. */
@@ -28,13 +29,15 @@
 		date?: string;
 		/** Label showtimes by cinema (when the card aggregates several cinemas). */
 		groupByCinema?: boolean;
+		/** Put showtimes under day headings (when the sessions span a date range). */
+		byDay?: boolean;
 	} = $props();
 
 	const id = $props.id();
 	let expanded = $state(false);
 
 	const detailHref = $derived(hrefWithDate(`/movies/${movie.slug}`, date));
-	const groups = $derived(groupByCinema ? groupSessionsByCinema(sessions) : []);
+	const days = $derived(byDay ? groupSessionsByDay(sessions) : [{ date: date ?? '', sessions }]);
 	const techs = $derived(
 		TECHS.filter((t) => t !== '2D' && sessions.some((s) => s.techs.includes(t)))
 	);
@@ -130,30 +133,37 @@
 			{/if}
 		</header>
 
-		<section aria-label="Showtimes for {movie.title}" class="flex flex-col gap-2.5">
-			{#if groupByCinema}
-				{#each groups as group (group.name)}
-					<div class="flex flex-col gap-1.5">
-						<p
-							class="flex items-center gap-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase"
-						>
-							<MapPinIcon class="size-3 shrink-0" aria-hidden="true" />
-							{group.name}
-						</p>
+		<section aria-label="Showtimes for {movie.title}" class="flex flex-col gap-3">
+			{#each days as day (day.date)}
+				<div class="flex flex-col gap-2.5">
+					{#if byDay}
+						<p class="text-xs font-bold text-foreground/80">{formatShortDate(day.date)}</p>
+					{/if}
+					{#if groupByCinema}
+						{#each groupSessionsByCinema(day.sessions) as group (group.name)}
+							<div class="flex flex-col gap-1.5">
+								<p
+									class="flex items-center gap-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase"
+								>
+									<MapPinIcon class="size-3 shrink-0" aria-hidden="true" />
+									{group.name}
+								</p>
+								<div class="flex flex-wrap gap-1.5">
+									{#each group.sessions as session (session.id)}
+										<ShowtimeChip {session} />
+									{/each}
+								</div>
+							</div>
+						{/each}
+					{:else}
 						<div class="flex flex-wrap gap-1.5">
-							{#each group.sessions as session (session.id)}
+							{#each day.sessions as session (session.id)}
 								<ShowtimeChip {session} />
 							{/each}
 						</div>
-					</div>
-				{/each}
-			{:else}
-				<div class="flex flex-wrap gap-1.5">
-					{#each sessions as session (session.id)}
-						<ShowtimeChip {session} />
-					{/each}
+					{/if}
 				</div>
-			{/if}
+			{/each}
 		</section>
 
 		{#if hasDetails}

@@ -9,6 +9,8 @@ import type { SeatCount } from '$lib/models/movie/SeatCount';
 import type { RawSession } from '$lib/models/movie/RawSession';
 import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
 import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
+import { getCinemaByApiId, getCinemaBySlug } from '$lib/data/cinemas';
+import { resolveScreen } from '$lib/utils/halls';
 import { countSeats } from '$lib/utils/seatPlan';
 import { slugify } from '$lib/utils/slug';
 import {
@@ -33,13 +35,16 @@ function mapSession(s: RawSession, originLanguage: string | null | undefined): T
 	const tags = [...rawTechs, ...concepts];
 	const ovType = detectOv(tags, s.screenName);
 	const availability = availabilityFromStatus(s.status);
+	const cinemaKey = getCinemaByApiId(s.cinemaId)?.key;
+	const screens = cinemaKey ? getCinemaBySlug(cinemaKey)?.screens : undefined;
+	const hall = screens ? resolveScreen(screens, s.screenName ?? '') : null;
 	return {
 		id: s.id,
 		cinemaId: String(s.cinemaId),
 		cinemaName: s.cinemaName,
 		screenName: s.screenName ?? '',
 		showtime: s.showtime,
-		techs: normalizeTechs(tags, s.screenName),
+		techs: normalizeTechs(tags, s.screenName, hall?.special),
 		ovType,
 		isOv: ovType !== null,
 		language: detectLanguage(tags, ovType, originLanguage),

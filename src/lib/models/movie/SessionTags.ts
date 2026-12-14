@@ -1,5 +1,5 @@
 /** Canonical screening technologies / premium halls, normalised from Cineplexx's free-form tags. */
-export type Tech = 'IMAX' | 'DOLBY CINEMA' | '4D' | '3D' | 'ATMOS' | 'SUITE' | '2D';
+export type Tech = 'IMAX' | 'DOLBY CINEMA' | 'ULTIMATE' | '4D' | '3D' | 'ATMOS' | 'SUITE' | '2D';
 
 /** Original version (OV), original with subtitles (OmU), or with English subtitles (OmeU). */
 export type OvType = 'OV' | 'OmU' | 'OmeU';
