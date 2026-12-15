@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { CinemaSection } from '$lib/utils/schedule';
-	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
-	import MovieCard from '$lib/components/MovieCard.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import type { CinemaSection } from '#lib/utils/schedule.ts';
+	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import MovieCard from '#lib/components/MovieCard.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import { getCinemaBySlug, getScheduleCinema } from '$lib/data/cinemas';
-	import { hrefWithDate } from '$lib/utils/urlState';
+	import { getCinemaBySlug, getScheduleCinema } from '#lib/data/cinemas.ts';
+	import { hrefWithDate } from '#lib/utils/urlState.ts';
 
 	let {
 		sections,

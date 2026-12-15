@@ -3,8 +3,8 @@
  * 0 = free, 1 = sold, 3 = wheelchair space. Wheelchair spaces are left out of both
  * counts; any other (unknown) status counts as taken.
  */
-import type { RawSeatPlan } from '$lib/models/movie/RawSeatPlan';
-import type { SeatCount } from '$lib/models/movie/SeatCount';
+import type { RawSeatPlan } from '#lib/models/movie/RawSeatPlan.ts';
+import type { SeatCount } from '#lib/models/movie/SeatCount.ts';
 
 const FREE = 0;
 const WHEELCHAIR = 3;

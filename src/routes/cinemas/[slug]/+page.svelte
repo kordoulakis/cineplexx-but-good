@@ -1,26 +1,26 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import CinemaCard from '$lib/components/CinemaCard.svelte';
-	import DateStrip from '$lib/components/DateStrip.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
-	import MovieCard from '$lib/components/MovieCard.svelte';
-	import MovieGridSkeleton from '$lib/components/MovieGridSkeleton.svelte';
-	import NextDateButton from '$lib/components/NextDateButton.svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import ToggleChip from '$lib/components/ToggleChip.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import CinemaCard from '#lib/components/CinemaCard.svelte';
+	import DateStrip from '#lib/components/DateStrip.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import MovieCard from '#lib/components/MovieCard.svelte';
+	import MovieGridSkeleton from '#lib/components/MovieGridSkeleton.svelte';
+	import NextDateButton from '#lib/components/NextDateButton.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import ToggleChip from '#lib/components/ToggleChip.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-	import { getCinemaBySlug, getScheduleCinema } from '$lib/data/cinemas';
-	import { now } from '$lib/state/clock.svelte';
-	import { DetailParams } from '$lib/state/detailParams.svelte';
-	import { ScheduleResource } from '$lib/state/schedule.svelte';
+	import { getCinemaBySlug, getScheduleCinema } from '#lib/data/cinemas.ts';
+	import { now } from '#lib/state/clock.svelte.ts';
+	import { DetailParams } from '#lib/state/detailParams.svelte.ts';
+	import { ScheduleResource } from '#lib/state/schedule.svelte.ts';
 	import {
 		filterByCinema,
 		hasMatches,
 		sortMovies,
 		type ScheduleFilters
-	} from '$lib/utils/schedule';
+	} from '#lib/utils/schedule.ts';
 
 	const slug = $derived(page.params.slug ?? '');
 	const cinema = $derived(getCinemaBySlug(slug));

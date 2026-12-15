@@ -3,10 +3,10 @@
  * which films are showing. One cinema failing doesn't fail the day; successful
  * cinema-days are kept in a small per-isolate memory cache shared by both.
  */
-import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
-import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
-import { allCinemaKeys, getScheduleCinema } from '$lib/data/cinemas';
-import { daysBetween, viennaToday } from '$lib/utils/dates';
+import type { CinemaSchedules } from '#lib/models/movie/CinemaSchedules.ts';
+import type { TrimmedMovie } from '#lib/models/movie/TrimmedMovie.ts';
+import { allCinemaKeys, getScheduleCinema } from '#lib/data/cinemas.ts';
+import { daysBetween, viennaToday } from '#lib/utils/dates.ts';
 import { fetchCinemaMovies } from './cineplexx';
 
 /** Cache lifetime (seconds): today's data changes (availability, sales closing), future days less so. */

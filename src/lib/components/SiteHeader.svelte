@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ThemeSwitcher from '$lib/components/ThemeSwitcher.svelte';
+	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
 	import ClapperboardIcon from '@lucide/svelte/icons/clapperboard';
 	import TicketIcon from '@lucide/svelte/icons/ticket';
-	import { cn } from '$lib/utils';
+	import { cn } from '#lib/utils.ts';
 
 	const links = [
 		{

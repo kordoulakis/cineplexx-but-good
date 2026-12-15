@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { ViewMode } from '$lib/models/filter/ViewMode';
+	import type { ViewMode } from '#lib/models/filter/ViewMode.ts';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import FilmIcon from '@lucide/svelte/icons/film';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
-	import { cn } from '$lib/utils';
+	import { cn } from '#lib/utils.ts';
 
 	let { value = $bindable() }: { value: ViewMode } = $props();
 

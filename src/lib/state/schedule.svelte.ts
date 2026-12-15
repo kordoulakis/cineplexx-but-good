@@ -5,9 +5,9 @@
  */
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
-import { addDays, daysBetween, MAX_DAYS_AHEAD, viennaToday } from '$lib/utils/dates';
-import { isEmptySchedule, mergeScheduleDays } from '$lib/utils/schedule';
+import type { CinemaSchedules } from '#lib/models/movie/CinemaSchedules.ts';
+import { addDays, daysBetween, MAX_DAYS_AHEAD, viennaToday } from '#lib/utils/dates.ts';
+import { isEmptySchedule, mergeScheduleDays } from '#lib/utils/schedule.ts';
 
 interface Entry {
 	data: CinemaSchedules;

@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
-import { page } from '$app/state';
-import { viennaToday } from '$lib/utils/dates';
-import { buildDetailParams, isSelectableDate } from '$lib/utils/urlState';
+import { page, type ReadonlyURLSearchParams } from '$app/state';
+import { viennaToday } from '#lib/utils/dates.ts';
+import { buildDetailParams, isSelectableDate } from '#lib/utils/urlState.ts';
 import { now } from './clock.svelte';
 import { syncWithUrl } from './urlSync.svelte';
 
@@ -26,7 +26,7 @@ export class DetailParams {
 		});
 	}
 
-	#apply(params: URLSearchParams) {
+	#apply(params: ReadonlyURLSearchParams) {
 		const today = viennaToday();
 		const date = params.get('date');
 		this.date = isSelectableDate(date, today) ? date : today;

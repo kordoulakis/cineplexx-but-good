@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Cineplexx Vienna showtime browser. SvelteKit + Svelte 5 + Tailwind 4 + shadcn-svelte, deployed as a Cloudflare Worker. Solo side project — see `README.md` for the pitch and full script list.
+Cineplexx Vienna showtime browser. SvelteKit 3 + Svelte 5 + Tailwind 4 + shadcn-svelte, deployed as a Cloudflare Worker. Solo side project — see `README.md` for the pitch and full script list.
 
 ## Commands
 
@@ -50,7 +50,7 @@ The client (`seats.svelte.ts`) looks a session up only when its bookable showtim
 
 Screens in `cinemas.ts` are hand-maintained. Sizes, rows and features come from Cineplexx's hall info (the cinema's `linkedHallInfo` from `/api/v1/cinemas`, stored as `hallInfoId` and linked from `CinemaCard` as `https://cineplexx.at/info/hallinfo/{id}` for photos and seat maps; → `https://cms.cineplexx.at/restV/hallinfo/list?country=AUT&id={linkedHallInfo}`: free-text HTML per hall, and it needs the bearer token from their public web bundle, so it's a manual source, not automated). Seat counts follow the live seat plans, which can differ from the hall info by a seat or two. `resolveScreen` (`src/lib/utils/halls.ts`) maps a session's `screenName` to a hall: a number (`Saal 3`, `1 ULTIMATE`) matches `Screen.id`; a name matches a string id (`'Suite A'`) or the one screen whose `special` lists it (`IMAX`, `MX4D`). Upstream names don't always carry the hall type (SCS's Ultimate-screen hall is just `UNIQUE`). Donau Zentrum has no Saal 5 or 8: its Suites A and B take those slots.
 
-`pnpm check:halls [--days N]` samples up to 3 seat plans per hall over the next N days (default 7), compares the most common seat count (`describeHall` in `seatPlan.ts`, wheelchair spaces excluded) with `cinemas.ts`, and prints ready-to-paste entries for unmapped halls. Exit 1 on drift, 2 if only lookups failed. It runs on Node's type stripping, so it and everything it imports must avoid `$lib` runtime imports (type-only imports are fine). `svelte.config.js` adds `scripts/` to the type-checked files.
+`pnpm check:halls [--days N]` samples up to 3 seat plans per hall over the next N days (default 7), compares the most common seat count (`describeHall` in `seatPlan.ts`, wheelchair spaces excluded) with `cinemas.ts`, and prints ready-to-paste entries for unmapped halls. Exit 1 on drift, 2 if only lookups failed. It runs on Node's type stripping, so it and everything it imports must avoid `#lib` runtime imports (type-only imports are fine). `tsconfig.json` includes `scripts/` in the type-checked files.
 
 ## Session tags (OV/OmU, formats, language, availability)
 
@@ -79,6 +79,7 @@ The key is the Wrangler secret `GEMINI_API_KEY` (`wrangler secret put GEMINI_API
 
 - Full TypeScript. Tabs, single quotes, no trailing commas, printWidth 100 (`.prettierrc`), `prettier-plugin-svelte` + `prettier-plugin-tailwindcss` for class sorting.
 - ESLint flat config (`eslint.config.js`).
-- Cloudflare: `wrangler.jsonc`, `@sveltejs/adapter-cloudflare`, `nodejs_compat`. Don't hand-edit `.svelte-kit/` output.
+- SvelteKit 3: there is no `svelte.config.js`; Svelte/Kit options (adapter, `compilerOptions`, `csp`) go in `sveltekit({...})` in `vite.config.ts`. `src/lib` is imported as `#lib/...` (package.json `imports`, with the file extension, e.g. `#lib/utils/dates.ts`), not `$lib`.
+- Cloudflare: `wrangler.jsonc`, `@sveltejs/adapter-cloudflare` (built through `@cloudflare/vite-plugin`: the adapter sets the Worker entry and assets directory, and `vite build` writes `.wrangler/deploy/config.json` so `wrangler deploy`/`preview` pick up the built config), `nodejs_compat`. Don't hand-edit `.svelte-kit/` output.
 - Branch previews are Worker Previews (Workers Builds runs `wrangler preview` on non-`main` branches). Previews don't inherit production vars/bindings: when you add a var or binding at the top level of `wrangler.jsonc`, add it to the `previews` block too (or decide it shouldn't exist on previews), and a new secret also needs `wrangler preview base-config secret put`.
 - Pull requests: no session links (`https://claude.ai/code/session_…`) and no "Generated with/by Claude Code" footers in PR titles, descriptions or comments.
