@@ -3,10 +3,10 @@
  * (`src/lib/data/cinemas.ts`). Live names seen: "Saal 3", "1 ULTIMATE",
  * "2 Dolby Cinema" (numbered), and "IMAX", "MX4D", "SUITE A", "UNIQUE" (named).
  *
- * Kept free of `$lib` runtime imports so `scripts/check-halls.ts` can run it
+ * Kept free of `#lib` runtime imports so `scripts/check-halls.ts` can run it
  * directly with Node.
  */
-import type { Screen } from '$lib/models/cinema/Screen';
+import type { Screen } from '#lib/models/cinema/Screen.ts';
 
 /** The hall number in a screen name ("Saal 3", "1 ULTIMATE"), or null for named halls. */
 export function screenNumber(screenName: string): number | null {

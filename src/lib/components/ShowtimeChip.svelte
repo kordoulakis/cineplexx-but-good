@@ -1,13 +1,13 @@
 <script lang="ts">
-	import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
-	import SeatsLeft from '$lib/components/SeatsLeft.svelte';
-	import SessionBadges from '$lib/components/SessionBadges.svelte';
+	import type { TrimmedSession } from '#lib/models/movie/TrimmedSession.ts';
+	import SeatsLeft from '#lib/components/SeatsLeft.svelte';
+	import SessionBadges from '#lib/components/SessionBadges.svelte';
 	import TicketIcon from '@lucide/svelte/icons/ticket';
-	import { now } from '$lib/state/clock.svelte';
-	import { watchSeats } from '$lib/state/seats.svelte';
-	import { formatTime } from '$lib/utils/dates';
-	import { isPastSession, purchaseUrl } from '$lib/utils/sessions';
-	import { cn } from '$lib/utils';
+	import { now } from '#lib/state/clock.svelte.ts';
+	import { watchSeats } from '#lib/state/seats.svelte.ts';
+	import { formatTime } from '#lib/utils/dates.ts';
+	import { isPastSession, purchaseUrl } from '#lib/utils/sessions.ts';
+	import { cn } from '#lib/utils.ts';
 
 	let { session }: { session: TrimmedSession } = $props();
 

@@ -3,8 +3,8 @@
  * (techs, OV, language, availability) happens once on the server, in
  * `sessionTags.ts`; these helpers only work with the normalised fields.
  */
-import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
-import { cinemas, getCinemaByApiId } from '$lib/data/cinemas';
+import type { TrimmedSession } from '#lib/models/movie/TrimmedSession.ts';
+import { cinemas, getCinemaByApiId } from '#lib/data/cinemas.ts';
 import { showtimeMs, viennaToday } from './dates';
 
 /**

@@ -22,7 +22,7 @@ Pulls live showtimes from Cineplexx's own API for four Vienna cinemas and puts t
 
 ## Tech stack
 
-- [SvelteKit](https://svelte.dev/docs/kit) + [Svelte 5](https://svelte.dev/)
+- [SvelteKit 3](https://svelte.dev/docs/kit) + [Svelte 5](https://svelte.dev/)
 - [Tailwind CSS 4](https://tailwindcss.com/) with [shadcn-svelte](https://www.shadcn-svelte.com/) / [bits-ui](https://bits-ui.com/) components
 - [Lucide](https://lucide.dev/) icons
 - Deployed as a [Cloudflare Worker](https://developers.cloudflare.com/workers/) via `wrangler`

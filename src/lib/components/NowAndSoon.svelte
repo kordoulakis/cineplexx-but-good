@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { NowItem } from '$lib/models/movie/NowItem';
-	import NowSessionRow from '$lib/components/NowSessionRow.svelte';
+	import type { NowItem } from '#lib/models/movie/NowItem.ts';
+	import NowSessionRow from '#lib/components/NowSessionRow.svelte';
 
 	let { items, nowMs }: { items: NowItem[]; nowMs: number } = $props();
 

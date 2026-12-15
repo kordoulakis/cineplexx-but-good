@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
-	import { languageBadgeLabel, languageBadgeTitle } from '$lib/utils/sessionTags';
-	import { cn } from '$lib/utils';
+	import type { TrimmedSession } from '#lib/models/movie/TrimmedSession.ts';
+	import { languageBadgeLabel, languageBadgeTitle } from '#lib/utils/sessionTags.ts';
+	import { cn } from '#lib/utils.ts';
 
 	let { session, class: className = undefined }: { session: TrimmedSession; class?: string } =
 		$props();

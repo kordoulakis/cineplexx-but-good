@@ -4,16 +4,16 @@
  * params, and title resolution against the films actually showing. The model only ever translates text into filters; anything it
  * returns that isn't a known cinema, format or selectable date is dropped.
  */
-import type { FilterState } from '$lib/models/filter/FilterState';
-import type { WhereClause } from '$lib/models/filter/WhereClause';
-import type { Tech } from '$lib/models/movie/SessionTags';
-import { allCinemaKeys, getCinemaBySlug } from '$lib/data/cinemas';
-import { addDays, dateRange, daysBetween, MAX_RANGE_DAYS } from '$lib/utils/dates';
-import { clauseCinemas, mergeMoviesBySlug } from '$lib/utils/filters';
-import { mergeScheduleDays } from '$lib/utils/schedule';
-import { matchTitle, type TitleCandidate } from '$lib/utils/titleMatch';
-import { TECHS } from '$lib/utils/sessionTags';
-import { buildFilterParams, isSelectableDate, parseTech } from '$lib/utils/urlState';
+import type { FilterState } from '#lib/models/filter/FilterState.ts';
+import type { WhereClause } from '#lib/models/filter/WhereClause.ts';
+import type { Tech } from '#lib/models/movie/SessionTags.ts';
+import { allCinemaKeys, getCinemaBySlug } from '#lib/data/cinemas.ts';
+import { addDays, dateRange, daysBetween, MAX_RANGE_DAYS } from '#lib/utils/dates.ts';
+import { clauseCinemas, mergeMoviesBySlug } from '#lib/utils/filters.ts';
+import { mergeScheduleDays } from '#lib/utils/schedule.ts';
+import { matchTitle, type TitleCandidate } from '#lib/utils/titleMatch.ts';
+import { TECHS } from '#lib/utils/sessionTags.ts';
+import { buildFilterParams, isSelectableDate, parseTech } from '#lib/utils/urlState.ts';
 import { loadDaySchedules } from './schedules';
 
 /** What people call each schedule cinema, besides its official name. */

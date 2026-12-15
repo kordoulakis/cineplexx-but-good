@@ -1,5 +1,5 @@
-import type { Cinema } from '$lib/models/cinema/Cinema';
-import type { CinemaLocation } from '$lib/models/cinema/CinemaLocation';
+import type { Cinema } from '#lib/models/cinema/Cinema.ts';
+import type { CinemaLocation } from '#lib/models/cinema/CinemaLocation.ts';
 
 /**
  * Single source of truth for every cinema the app knows about: static location

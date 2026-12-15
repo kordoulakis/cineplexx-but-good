@@ -1,22 +1,22 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
-	import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
-	import DateStrip from '$lib/components/DateStrip.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
-	import NextDateButton from '$lib/components/NextDateButton.svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import ShowtimeChip from '$lib/components/ShowtimeChip.svelte';
-	import ToggleChip from '$lib/components/ToggleChip.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import type { CinemaSchedules } from '#lib/models/movie/CinemaSchedules.ts';
+	import type { TrimmedMovie } from '#lib/models/movie/TrimmedMovie.ts';
+	import DateStrip from '#lib/components/DateStrip.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import NextDateButton from '#lib/components/NextDateButton.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import ShowtimeChip from '#lib/components/ShowtimeChip.svelte';
+	import ToggleChip from '#lib/components/ToggleChip.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import FilmIcon from '@lucide/svelte/icons/film';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import PlayIcon from '@lucide/svelte/icons/play';
-	import { DetailParams } from '$lib/state/detailParams.svelte';
-	import { navigation } from '$lib/state/navigation.svelte';
-	import { peekSchedule, prefetchSchedules, ScheduleResource } from '$lib/state/schedule.svelte';
+	import { DetailParams } from '#lib/state/detailParams.svelte.ts';
+	import { navigation } from '#lib/state/navigation.svelte.ts';
+	import { peekSchedule, prefetchSchedules, ScheduleResource } from '#lib/state/schedule.svelte.ts';
 	import {
 		addDays,
 		daysBetween,
@@ -24,11 +24,11 @@
 		formatLongDate,
 		formatShortDate,
 		MAX_DAYS_AHEAD
-	} from '$lib/utils/dates';
-	import { mergeListings } from '$lib/utils/filters';
-	import { formatRating } from '$lib/utils/ratings';
-	import { groupSessionsByCinema } from '$lib/utils/sessions';
-	import { hrefWithDate } from '$lib/utils/urlState';
+	} from '#lib/utils/dates.ts';
+	import { mergeListings } from '#lib/utils/filters.ts';
+	import { formatRating } from '#lib/utils/ratings.ts';
+	import { groupSessionsByCinema } from '#lib/utils/sessions.ts';
+	import { hrefWithDate } from '#lib/utils/urlState.ts';
 
 	/** Days ahead (from today and from the selected date) that are prefetched and marked. */
 	const LOOKAHEAD_DAYS = 7;

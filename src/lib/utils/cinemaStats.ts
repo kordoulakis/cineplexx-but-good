@@ -1,4 +1,4 @@
-import type { CinemaLocation } from '$lib/models/cinema/CinemaLocation';
+import type { CinemaLocation } from '#lib/models/cinema/CinemaLocation.ts';
 
 export interface CinemaStats {
 	/** Number of screens, or null when no screen data is known. */

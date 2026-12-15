@@ -3,12 +3,12 @@
  * movie, now & soon, movie and cinema detail pages), so the OV / tech / search
  * semantics stay identical everywhere.
  */
-import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
-import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
-import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
-import type { SessionFilterOptions } from '$lib/models/filter/SessionFilterOptions';
-import type { WhereClause } from '$lib/models/filter/WhereClause';
-import { allCinemaKeys, getCinemaByApiId } from '$lib/data/cinemas';
+import type { TrimmedMovie } from '#lib/models/movie/TrimmedMovie.ts';
+import type { TrimmedSession } from '#lib/models/movie/TrimmedSession.ts';
+import type { CinemaSchedules } from '#lib/models/movie/CinemaSchedules.ts';
+import type { SessionFilterOptions } from '#lib/models/filter/SessionFilterOptions.ts';
+import type { WhereClause } from '#lib/models/filter/WhereClause.ts';
+import { allCinemaKeys, getCinemaByApiId } from '#lib/data/cinemas.ts';
 
 /** Does a single session pass the active OV + technology (or cinema + technology) filters? */
 export function sessionMatchesFilters(

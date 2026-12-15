@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import { allCinemaKeys } from '$lib/data/cinemas';
+import { browser } from '$app/env';
+import { allCinemaKeys } from '#lib/data/cinemas.ts';
 
 const STORAGE_KEY = 'selectedCinemas';
 

@@ -1,19 +1,19 @@
 <script lang="ts">
-	import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
-	import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
-	import ShowtimeChip from '$lib/components/ShowtimeChip.svelte';
+	import type { TrimmedMovie } from '#lib/models/movie/TrimmedMovie.ts';
+	import type { TrimmedSession } from '#lib/models/movie/TrimmedSession.ts';
+	import ShowtimeChip from '#lib/components/ShowtimeChip.svelte';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import FilmIcon from '@lucide/svelte/icons/film';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import PlayIcon from '@lucide/svelte/icons/play';
-	import { daysBetween, formatDayMonth, formatShortDate, isValidDate } from '$lib/utils/dates';
-	import { formatRating } from '$lib/utils/ratings';
-	import { groupSessionsByCinema, groupSessionsByDay } from '$lib/utils/sessions';
-	import { TECHS } from '$lib/utils/sessionTags';
-	import { hrefWithDate } from '$lib/utils/urlState';
-	import { cn } from '$lib/utils';
+	import { daysBetween, formatDayMonth, formatShortDate, isValidDate } from '#lib/utils/dates.ts';
+	import { formatRating } from '#lib/utils/ratings.ts';
+	import { groupSessionsByCinema, groupSessionsByDay } from '#lib/utils/sessions.ts';
+	import { TECHS } from '#lib/utils/sessionTags.ts';
+	import { hrefWithDate } from '#lib/utils/urlState.ts';
+	import { cn } from '#lib/utils.ts';
 
 	let {
 		movie,

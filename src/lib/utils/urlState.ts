@@ -14,10 +14,10 @@
  *   view    "movies" (merged list) or "now" ("Now & soon"); by cinema is the default
  *   sort    "title"; next showtime is the default
  */
-import type { FilterState } from '$lib/models/filter/FilterState';
-import type { Tech } from '$lib/models/movie/SessionTags';
-import type { WhereClause } from '$lib/models/filter/WhereClause';
-import { allCinemaKeys } from '$lib/data/cinemas';
+import type { FilterState } from '#lib/models/filter/FilterState.ts';
+import type { Tech } from '#lib/models/movie/SessionTags.ts';
+import type { WhereClause } from '#lib/models/filter/WhereClause.ts';
+import { allCinemaKeys } from '#lib/data/cinemas.ts';
 import { daysBetween, isValidDate, MAX_DAYS_AHEAD, MAX_RANGE_DAYS, viennaToday } from './dates';
 import { clauseCinemas } from './filters';
 import { TECH_ALIASES, TECHS } from './sessionTags';
@@ -91,7 +91,10 @@ export function isValidRangeEnd(to: string | null, from: string, today: string):
 }
 
 /** Parse whatever filter params are present in the URL. Absent/invalid keys are omitted. */
-export function parseFilters(searchParams: URLSearchParams, today: string): Partial<FilterState> {
+export function parseFilters(
+	searchParams: Pick<URLSearchParams, 'get'>,
+	today: string
+): Partial<FilterState> {
 	const out: Partial<FilterState> = {};
 
 	const date = searchParams.get('date');

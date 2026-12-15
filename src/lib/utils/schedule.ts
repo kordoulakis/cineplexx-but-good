@@ -3,15 +3,15 @@
  * and the detail pages. Keeping them here (not in components) means the
  * "next available date" search evaluates exactly the same rules as the UI.
  */
-import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
-import type { FetchResult } from '$lib/models/api/FetchResult';
-import type { NowItem } from '$lib/models/movie/NowItem';
-import type { Tech } from '$lib/models/movie/SessionTags';
-import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
-import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
-import type { SortMode } from '$lib/models/filter/ViewMode';
-import type { WhereClause } from '$lib/models/filter/WhereClause';
-import { cinemas } from '$lib/data/cinemas';
+import type { CinemaSchedules } from '#lib/models/movie/CinemaSchedules.ts';
+import type { FetchResult } from '#lib/models/api/FetchResult.ts';
+import type { NowItem } from '#lib/models/movie/NowItem.ts';
+import type { Tech } from '#lib/models/movie/SessionTags.ts';
+import type { TrimmedMovie } from '#lib/models/movie/TrimmedMovie.ts';
+import type { TrimmedSession } from '#lib/models/movie/TrimmedSession.ts';
+import type { SortMode } from '#lib/models/filter/ViewMode.ts';
+import type { WhereClause } from '#lib/models/filter/WhereClause.ts';
+import { cinemas } from '#lib/data/cinemas.ts';
 import { showtimeMs } from './dates';
 import { matchesQuery, mergeMoviesBySlug, sessionMatchesFilters } from './filters';
 import { isPastSession, sortByShowtime } from './sessions';

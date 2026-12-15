@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { peekSeats } from '$lib/state/seats.svelte';
-	import { seatLevel } from '$lib/utils/seatPlan';
-	import { cn } from '$lib/utils';
+	import { peekSeats } from '#lib/state/seats.svelte.ts';
+	import { seatLevel } from '#lib/utils/seatPlan.ts';
+	import { cn } from '#lib/utils.ts';
 
 	let { sessionId, class: className }: { sessionId: string; class?: string } = $props();
 

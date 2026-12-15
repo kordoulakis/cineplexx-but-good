@@ -1,9 +1,9 @@
 <script lang="ts">
-	import CinemaCard from '$lib/components/CinemaCard.svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import * as Select from '$lib/components/ui/select';
-	import { cinemaLocations, cinemas } from '$lib/data/cinemas';
-	import { cinemaStats } from '$lib/utils/cinemaStats';
+	import CinemaCard from '#lib/components/CinemaCard.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { cinemaLocations, cinemas } from '#lib/data/cinemas.ts';
+	import { cinemaStats } from '#lib/utils/cinemaStats.ts';
 
 	type SortKey = 'screen' | 'seats' | 'screens' | 'name';
 	const sortOptions: { value: SortKey; label: string }[] = [
