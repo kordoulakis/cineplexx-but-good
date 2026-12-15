@@ -1,5 +1,7 @@
 {
 	"extends": "$app/tsconfig",
+	// Lets TypeScript 7 (svelte-check --tsgo) see .svelte files.
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		// Off: all source is TypeScript anyway.
 		"checkJs": false,

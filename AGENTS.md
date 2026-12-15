@@ -77,6 +77,7 @@ The key is the Worker secret `GEMINI_API_KEY` (`cf workers secrets update GEMINI
 
 ## Conventions
 
+- TypeScript: `typescript` is 6.x (typescript-eslint doesn't support 7 yet); svelte-check runs on TypeScript 7.1 (`@typescript/native`, currently the RC) with `--tsgo`, which sees `.svelte` files through `contentMappers` in `tsconfig.json`. Once typescript-eslint supports 7, drop the alias and the TS 6 pin.
 - Full TypeScript. Tabs, single quotes, no trailing commas, printWidth 100 (`.prettierrc`), `prettier-plugin-svelte` + `prettier-plugin-tailwindcss` for class sorting.
 - ESLint flat config (`eslint.config.js`).
 - SvelteKit 3: there is no `svelte.config.js`; Svelte/Kit options (adapter, `compilerOptions`, `csp`) go in `sveltekit({...})` in `vite.config.ts`. `src/lib` is imported as `#lib/...` (package.json `imports`, with the file extension, e.g. `#lib/utils/dates.ts`), not `$lib`.
