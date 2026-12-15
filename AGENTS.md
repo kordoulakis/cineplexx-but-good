@@ -77,6 +77,7 @@ The key is the Worker secret `GEMINI_API_KEY` (`cf workers secrets update GEMINI
 
 ## Conventions
 
+- Node: `.nvmrc` pins Node 24, the Workers Builds default (it reads `.nvmrc`); keep `@types/node` on the same major.
 - TypeScript: `typescript` is 6.x (typescript-eslint doesn't support 7 yet); svelte-check runs on TypeScript 7.1 (`@typescript/native`, currently the RC) with `--tsgo`, which sees `.svelte` files through `contentMappers` in `tsconfig.json`. Once typescript-eslint supports 7, drop the alias and the TS 6 pin.
 - Full TypeScript. Tabs, single quotes, no trailing commas, printWidth 100 (`.prettierrc`), `prettier-plugin-svelte` + `prettier-plugin-tailwindcss` for class sorting.
 - ESLint flat config (`eslint.config.js`).
