@@ -158,14 +158,18 @@
 					{#if meta.isOv}
 						<span
 							class="inline-flex h-5 items-center rounded bg-ov px-1.5 text-[11px] font-bold tracking-wide text-ov-foreground uppercase"
-							title="Has original-version screenings">OV</span
+							title="Has original-version screenings"
 						>
+							OV
+						</span>
 					{/if}
 					{#if rating}
 						<span
 							class="inline-flex h-5 items-center rounded border border-muted-foreground/30 px-1.5 text-[11px] font-semibold text-muted-foreground"
-							title={meta.rating ?? undefined}>{rating}</span
+							title={meta.rating ?? undefined}
 						>
+							{rating}
+						</span>
 					{/if}
 					{#if meta.runTime}
 						<span

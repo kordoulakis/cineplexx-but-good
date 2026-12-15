@@ -42,8 +42,10 @@
 		class={cn(
 			'font-mono text-sm font-bold tabular-nums',
 			past && 'line-through decoration-muted-foreground/60'
-		)}>{time}</span
+		)}
 	>
+		{time}
+	</span>
 	<span class="text-[11px] leading-tight text-muted-foreground">{session.screenName}</span>
 	<SessionBadges {session} />
 	{#if bookable}

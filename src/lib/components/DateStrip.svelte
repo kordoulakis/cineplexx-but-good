@@ -115,8 +115,10 @@
 					class={cn(
 						'text-[11px] font-semibold tracking-wide uppercase',
 						(!selected || inside) && 'text-muted-foreground'
-					)}>{dayLabel(date)}</span
+					)}
 				>
+					{dayLabel(date)}
+				</span>
 				<span class="text-sm font-bold tabular-nums">{formatDayMonth(date)}</span>
 				{#if marks}
 					<span

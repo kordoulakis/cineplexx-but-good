@@ -18,8 +18,10 @@
 			<span
 				class="inline-block transition-transform duration-200 hover:-translate-y-0.5 hover:rotate-12"
 				title="freshly popped"
-				aria-hidden="true">🍿</span
+				aria-hidden="true"
 			>
+				🍿
+			</span>
 			by
 			<a
 				href="https://github.com/kordoulakis"

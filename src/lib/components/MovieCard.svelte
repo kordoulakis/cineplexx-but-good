@@ -105,8 +105,10 @@
 					{#if movie.isOv}
 						<span
 							class={cn(badge, 'bg-ov text-ov-foreground uppercase')}
-							title="Has original-version screenings">OV</span
+							title="Has original-version screenings"
 						>
+							OV
+						</span>
 					{/if}
 					{#if rating}
 						<span
@@ -114,14 +116,17 @@
 								badge,
 								'border border-muted-foreground/30 font-semibold text-muted-foreground'
 							)}
-							title={movie.rating ?? undefined}>{rating}</span
+							title={movie.rating ?? undefined}
 						>
+							{rating}
+						</span>
 					{/if}
 					{#each techs as tech (tech)}
 						<span
 							class={cn(badge, 'border border-primary/25 bg-primary/5 text-primary/90 uppercase')}
-							>{tech}</span
 						>
+							{tech}
+						</span>
 					{/each}
 				</div>
 			{/if}
