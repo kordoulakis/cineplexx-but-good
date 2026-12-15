@@ -1,12 +1,11 @@
 {
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		// Off: worker-configuration.d.ts imports the built worker, which would then be
-		// type-checked after every build. All source is TypeScript anyway.
+		// Off: all source is TypeScript anyway.
 		"checkJs": false,
 		"sourceMap": true,
 		"strict": true,
-		"types": ["$app/types", "./worker-configuration.d.ts"]
+		"types": ["$app/types", "./.cloudflare/types/index.d.ts"]
 	},
 	"include": ["src", "vite.config.ts", "scripts/**/*.ts"]
 }
