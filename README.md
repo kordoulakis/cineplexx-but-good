@@ -22,10 +22,10 @@ Pulls live showtimes from Cineplexx's own API for four Vienna cinemas and puts t
 
 ## Tech stack
 
-- [SvelteKit](https://svelte.dev/docs/kit) + [Svelte 5](https://svelte.dev/)
+- [SvelteKit 3](https://svelte.dev/docs/kit) + [Svelte 5](https://svelte.dev/)
 - [Tailwind CSS 4](https://tailwindcss.com/) with [shadcn-svelte](https://www.shadcn-svelte.com/) / [bits-ui](https://bits-ui.com/) components
 - [Lucide](https://lucide.dev/) icons
-- Deployed as a [Cloudflare Worker](https://developers.cloudflare.com/workers/) via `wrangler`
+- Deployed as a [Cloudflare Worker](https://developers.cloudflare.com/workers/) via the [`cf` CLI](https://developers.cloudflare.com/cf/)
 
 ## Getting started
 
@@ -43,7 +43,7 @@ Then open whatever URL shows up in your terminal.
 AI search calls Google Gemini from the Worker. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey), then:
 
 ```sh
-pnpm wrangler secret put GEMINI_API_KEY   # for the deployed Worker
+pnpm cf workers secrets update GEMINI_API_KEY   # for the deployed Worker
 echo 'GEMINI_API_KEY=your-key' > .dev.vars  # for local dev (gitignored)
 ```
 
@@ -53,8 +53,8 @@ Without a key everything else works and the AI toggle just reports that it's una
 
 ```sh
 pnpm build      # production build
-pnpm preview    # build, then preview via wrangler dev
-pnpm check      # wrangler types + svelte-check
+pnpm preview    # build, then preview the built Worker via vite preview
+pnpm check      # cf workers types + svelte-check
 pnpm lint       # prettier + eslint
 pnpm format     # prettier --write
 pnpm check:halls  # compare hall data in cinemas.ts with live seat plans
@@ -65,11 +65,10 @@ pnpm deploy:preview  # build and deploy a Worker Preview named after the current
 ### Previews
 
 Every push to a branch other than `main` is built by Workers Builds and deployed as a
-[Worker Preview](https://developers.cloudflare.com/workers/previews/) (`wrangler preview`).
+[Worker Preview](https://developers.cloudflare.com/workers/previews/) (`cf previews deploy`).
 The Preview URL is `<branch>-cineplexx-but-good.<subdomain>.workers.dev`, and Cloudflare posts it on
-the pull request. Previews don't inherit production vars, bindings or secrets: put Preview settings in
-the `previews` block of `wrangler.jsonc`, and Preview secrets in the base config with
-`pnpm wrangler preview base-config secret put <NAME>`.
+the pull request. Previews don't inherit production secrets. Preview-only settings branch on `isPreview` in
+`cloudflare.config.ts`.
 
 ## License
 

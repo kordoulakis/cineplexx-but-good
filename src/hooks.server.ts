@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 // Content-Security-Policy is configured via `kit.csp` in svelte.config.js.
 export const handle: Handle = async ({ event, resolve }) => {

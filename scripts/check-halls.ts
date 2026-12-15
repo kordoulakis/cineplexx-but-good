@@ -16,7 +16,7 @@
  * Halls with no showtimes in the window can't be checked and are only listed.
  *
  * Runs with Node's built-in TypeScript support (Node >= 22.18), so it only
- * imports modules without `$lib` runtime imports.
+ * imports modules without `#lib` runtime imports.
  */
 import { cinemaLocations } from '../src/lib/data/cinemas.ts';
 import type { CinemaLocation } from '../src/lib/models/cinema/CinemaLocation.ts';

@@ -3,7 +3,7 @@
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
-	import { Button } from '$lib/components/ui/button';
+	import { Button } from '#lib/components/ui/button/index.ts';
 
 	// Cycles system → light → dark → system, so "follow my device" is always reachable again.
 	const order = ['system', 'light', 'dark'] as const;

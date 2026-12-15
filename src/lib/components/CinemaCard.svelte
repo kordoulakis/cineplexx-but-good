@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { CinemaLocation } from '$lib/models/cinema/CinemaLocation';
-	import type { Screen } from '$lib/models/cinema/Screen';
-	import { Badge } from '$lib/components/ui/badge';
+	import type { CinemaLocation } from '#lib/models/cinema/CinemaLocation.ts';
+	import type { Screen } from '#lib/models/cinema/Screen.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import ArmchairIcon from '@lucide/svelte/icons/armchair';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
@@ -10,8 +10,8 @@
 	import MaximizeIcon from '@lucide/svelte/icons/maximize';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import TicketIcon from '@lucide/svelte/icons/ticket';
-	import { cinemaStats } from '$lib/utils/cinemaStats';
-	import { cn } from '$lib/utils';
+	import { cinemaStats } from '#lib/utils/cinemaStats.ts';
+	import { cn } from '#lib/utils.ts';
 
 	let {
 		cinema,

@@ -1,14 +1,14 @@
 import { untrack } from 'svelte';
-import { page } from '$app/state';
-import type { FilterState } from '$lib/models/filter/FilterState';
-import type { SortMode, ViewMode } from '$lib/models/filter/ViewMode';
-import type { Tech } from '$lib/models/movie/SessionTags';
-import type { WhereClause } from '$lib/models/filter/WhereClause';
-import { allCinemaKeys } from '$lib/data/cinemas';
-import { dateRange, viennaToday } from '$lib/utils/dates';
-import { clauseCinemas } from '$lib/utils/filters';
-import type { ScheduleFilters } from '$lib/utils/schedule';
-import { buildFilterParams, DEFAULT_FILTERS, parseFilters } from '$lib/utils/urlState';
+import { page, type ReadonlyURLSearchParams } from '$app/state';
+import type { FilterState } from '#lib/models/filter/FilterState.ts';
+import type { SortMode, ViewMode } from '#lib/models/filter/ViewMode.ts';
+import type { Tech } from '#lib/models/movie/SessionTags.ts';
+import type { WhereClause } from '#lib/models/filter/WhereClause.ts';
+import { allCinemaKeys } from '#lib/data/cinemas.ts';
+import { dateRange, viennaToday } from '#lib/utils/dates.ts';
+import { clauseCinemas } from '#lib/utils/filters.ts';
+import type { ScheduleFilters } from '#lib/utils/schedule.ts';
+import { buildFilterParams, DEFAULT_FILTERS, parseFilters } from '#lib/utils/urlState.ts';
 import { loadCinemaPreference, saveCinemaPreference } from './cinemaPreference';
 import { now } from './clock.svelte';
 import { syncWithUrl } from './urlSync.svelte';
@@ -55,7 +55,7 @@ export class HomeFilters {
 		});
 	}
 
-	#apply(params: URLSearchParams) {
+	#apply(params: ReadonlyURLSearchParams) {
 		const today = viennaToday();
 		const parsed = parseFilters(params, today);
 		this.date = parsed.date ?? today;

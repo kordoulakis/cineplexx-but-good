@@ -8,7 +8,7 @@
  * Matching uses word boundaries so titles/screens such as "Overlord" or
  * "Saal Nova" are not mistaken for OV.
  */
-import type { Availability, OvType, Tech } from '$lib/models/movie/SessionTags';
+import type { Availability, OvType, Tech } from '#lib/models/movie/SessionTags.ts';
 
 /** Canonical technologies in display / filter order. */
 export const TECHS: readonly Tech[] = [

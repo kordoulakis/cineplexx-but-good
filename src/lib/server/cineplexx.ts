@@ -1,18 +1,18 @@
 /**
  * Server-side access to the Cineplexx web API: fetching (with timeout, retries
  * and edge caching) and mapping the raw payload to the trimmed shape the client
- * uses. All interpretation of raw session tags lives in `$lib/utils/sessionTags`.
+ * uses. All interpretation of raw session tags lives in `#lib/utils/sessionTags.ts`.
  */
-import type { RawMovie } from '$lib/models/movie/RawMovie';
-import type { RawSeatPlan } from '$lib/models/movie/RawSeatPlan';
-import type { SeatCount } from '$lib/models/movie/SeatCount';
-import type { RawSession } from '$lib/models/movie/RawSession';
-import type { TrimmedMovie } from '$lib/models/movie/TrimmedMovie';
-import type { TrimmedSession } from '$lib/models/movie/TrimmedSession';
-import { getCinemaByApiId, getCinemaBySlug } from '$lib/data/cinemas';
-import { resolveScreen } from '$lib/utils/halls';
-import { countSeats } from '$lib/utils/seatPlan';
-import { slugify } from '$lib/utils/slug';
+import type { RawMovie } from '#lib/models/movie/RawMovie.ts';
+import type { RawSeatPlan } from '#lib/models/movie/RawSeatPlan.ts';
+import type { SeatCount } from '#lib/models/movie/SeatCount.ts';
+import type { RawSession } from '#lib/models/movie/RawSession.ts';
+import type { TrimmedMovie } from '#lib/models/movie/TrimmedMovie.ts';
+import type { TrimmedSession } from '#lib/models/movie/TrimmedSession.ts';
+import { getCinemaByApiId, getCinemaBySlug } from '#lib/data/cinemas.ts';
+import { resolveScreen } from '#lib/utils/halls.ts';
+import { countSeats } from '#lib/utils/seatPlan.ts';
+import { slugify } from '#lib/utils/slug.ts';
 import {
 	availabilityFromStatus,
 	detectLanguage,
@@ -20,7 +20,7 @@ import {
 	isOnlinePurchasable,
 	normalizeTechs,
 	titleIndicatesOv
-} from '$lib/utils/sessionTags';
+} from '#lib/utils/sessionTags.ts';
 
 const API = 'https://app.cineplexx.at/api/v1';
 

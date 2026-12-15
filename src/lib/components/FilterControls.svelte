@@ -1,18 +1,18 @@
 <script lang="ts">
-	import type { Tech } from '$lib/models/movie/SessionTags';
-	import type { HomeFilters } from '$lib/state/homeFilters.svelte';
-	import ToggleChip from '$lib/components/ToggleChip.svelte';
-	import type { WhereClause } from '$lib/models/filter/WhereClause';
-	import { cinemas, getScheduleCinema } from '$lib/data/cinemas';
-	import { TECHS } from '$lib/utils/sessionTags';
+	import type { Tech } from '#lib/models/movie/SessionTags.ts';
+	import type { HomeFilters } from '#lib/state/homeFilters.svelte.ts';
+	import ToggleChip from '#lib/components/ToggleChip.svelte';
+	import type { WhereClause } from '#lib/models/filter/WhereClause.ts';
+	import { cinemas, getScheduleCinema } from '#lib/data/cinemas.ts';
+	import { TECHS } from '#lib/utils/sessionTags.ts';
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { cn } from '$lib/utils';
-	import { withLayout } from '$lib/utils/urlState';
+	import { cn } from '#lib/utils.ts';
+	import { withLayout } from '#lib/utils/urlState.ts';
 
 	let { filters, availableTechs }: { filters: HomeFilters; availableTechs: Tech[] } = $props();
 
@@ -92,7 +92,7 @@
 			// Keep how the results are laid out; the answer only sets filters.
 			// Stay in AI mode with the text kept, so the request can be refined and asked again.
 			const query = withLayout(body.params, filters);
-			await goto(query ? `/?${query}` : '/', { keepFocus: true, noScroll: true });
+			await goto(query ? `/?${query}` : '/', { reset: false });
 			// Let the page apply the new URL, then jump ahead if those dates turn out empty.
 			await tick();
 			filters.armAutoNext();
@@ -235,8 +235,9 @@
 			<span
 				id="where-filter-label"
 				class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-				>Showing</span
 			>
+				Showing
+			</span>
 			{#each filters.where as clause, index (clauseLabel(clause))}
 				<button
 					type="button"
@@ -256,8 +257,9 @@
 		<span
 			id="cinema-filter-label"
 			class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-			>Cinemas</span
 		>
+			Cinemas
+		</span>
 		<ToggleChip pressed={filters.allCinemasSelected} onclick={() => filters.selectAllCinemas()}>
 			All
 		</ToggleChip>
@@ -284,8 +286,9 @@
 			<span
 				id="tech-filter-label"
 				class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-				>Format</span
 			>
+				Format
+			</span>
 			{#each techOptions as tech (tech)}
 				<ToggleChip pressed={filters.techs.includes(tech)} onclick={() => filters.toggleTech(tech)}>
 					{tech}

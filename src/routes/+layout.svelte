@@ -2,10 +2,10 @@
 	import './layout.css';
 	import { ModeWatcher } from 'mode-watcher';
 	import { afterNavigate } from '$app/navigation';
-	import { navigation } from '$lib/state/navigation.svelte';
-	import Footer from '$lib/components/Footer.svelte';
-	import SiteHeader from '$lib/components/SiteHeader.svelte';
-	import favicon from '$lib/assets/favicon.svg';
+	import { navigation } from '#lib/state/navigation.svelte.ts';
+	import Footer from '#lib/components/Footer.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
+	import favicon from '#lib/assets/favicon.svg';
 
 	let { children } = $props();
 
