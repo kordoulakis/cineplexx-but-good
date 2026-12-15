@@ -31,7 +31,7 @@ const fail = (error: string, status: number, debug?: unknown) =>
 	Response.json({ error, debug }, { status, headers: noStore });
 
 /**
- * Local dev (`vite dev`, `wrangler dev`) and Workers preview URLs get the model's
+ * Local dev (`vite dev`, `vite preview`) and Workers preview URLs get the model's
  * raw answers back as `debug`, for the browser console. Production never does.
  */
 function isDebugHost(url: URL): boolean {
