@@ -235,8 +235,9 @@
 			<span
 				id="where-filter-label"
 				class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-				>Showing</span
 			>
+				Showing
+			</span>
 			{#each filters.where as clause, index (clauseLabel(clause))}
 				<button
 					type="button"
@@ -256,8 +257,9 @@
 		<span
 			id="cinema-filter-label"
 			class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-			>Cinemas</span
 		>
+			Cinemas
+		</span>
 		<ToggleChip pressed={filters.allCinemasSelected} onclick={() => filters.selectAllCinemas()}>
 			All
 		</ToggleChip>
@@ -284,8 +286,9 @@
 			<span
 				id="tech-filter-label"
 				class="mr-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-				>Format</span
 			>
+				Format
+			</span>
 			{#each techOptions as tech (tech)}
 				<ToggleChip pressed={filters.techs.includes(tech)} onclick={() => filters.toggleTech(tech)}>
 					{tech}

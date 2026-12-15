@@ -12,8 +12,10 @@
 {#if seats === undefined}
 	<span
 		class={cn('text-[11px] leading-tight text-muted-foreground/50 tabular-nums', className)}
-		aria-hidden="true">··· free</span
+		aria-hidden="true"
 	>
+		··· free
+	</span>
 {:else if seats}
 	<span
 		class={cn(
@@ -24,8 +26,9 @@
 			className
 		)}
 		title="{seats.free} of {seats.total} seats free"
-		><span aria-hidden="true">{seats.free} free</span><span class="sr-only"
-			>{seats.free} of {seats.total} seats free</span
-		></span
 	>
+		<span aria-hidden="true">{seats.free} free</span><span class="sr-only">
+			{seats.free} of {seats.total} seats free
+		</span>
+	</span>
 {/if}
