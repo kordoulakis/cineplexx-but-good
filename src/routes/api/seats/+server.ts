@@ -1,9 +1,8 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { json } from '@sveltejs/kit';
-import type { SeatCount } from '$lib/models/movie/SeatCount';
-import type { SeatCounts } from '$lib/models/movie/SeatCounts';
-import { getCinemaByApiId } from '$lib/data/cinemas';
-import { fetchSeatCount } from '$lib/server/cineplexx';
+import type { SeatCount } from '#lib/models/movie/SeatCount.ts';
+import type { SeatCounts } from '#lib/models/movie/SeatCounts.ts';
+import { getCinemaByApiId } from '#lib/data/cinemas.ts';
+import { fetchSeatCount } from '#lib/server/cineplexx.ts';
 
 /** Seat counts change as people book, so they're only reused for a few minutes. */
 const TTL = 300;
@@ -57,7 +56,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		)
 	];
 	if (ids.length === 0 || ids.length > MAX_IDS || !ids.every((id) => parseId(id))) {
-		return json(
+		return Response.json(
 			{ error: `ids must be 1–${MAX_IDS} comma-separated session ids (cinemaId-sessionId)` },
 			{ status: 400 }
 		);
@@ -74,7 +73,7 @@ export const GET: RequestHandler = async ({ url }) => {
 	await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker));
 
 	const allOk = ids.every((id) => results[id] !== null);
-	return json(results, {
+	return Response.json(results, {
 		headers: { 'Cache-Control': allOk ? `public, max-age=${TTL}` : 'no-store' }
 	});
 };

@@ -1,22 +1,22 @@
 <script lang="ts">
-	import DateStrip from '$lib/components/DateStrip.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
-	import FilterControls from '$lib/components/FilterControls.svelte';
-	import MovieCard from '$lib/components/MovieCard.svelte';
-	import MovieGridSkeleton from '$lib/components/MovieGridSkeleton.svelte';
-	import NextDateButton from '$lib/components/NextDateButton.svelte';
-	import NowAndSoon from '$lib/components/NowAndSoon.svelte';
-	import PageMeta from '$lib/components/PageMeta.svelte';
-	import ScheduleByCinema from '$lib/components/ScheduleByCinema.svelte';
-	import ViewSwitch from '$lib/components/ViewSwitch.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import type { SortMode } from '$lib/models';
-	import * as Select from '$lib/components/ui/select';
-	import { now } from '$lib/state/clock.svelte';
-	import { HomeFilters } from '$lib/state/homeFilters.svelte';
-	import { ScheduleResource } from '$lib/state/schedule.svelte';
-	import { formatDateLabel } from '$lib/utils/dates';
+	import DateStrip from '#lib/components/DateStrip.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import FilterControls from '#lib/components/FilterControls.svelte';
+	import MovieCard from '#lib/components/MovieCard.svelte';
+	import MovieGridSkeleton from '#lib/components/MovieGridSkeleton.svelte';
+	import NextDateButton from '#lib/components/NextDateButton.svelte';
+	import NowAndSoon from '#lib/components/NowAndSoon.svelte';
+	import PageMeta from '#lib/components/PageMeta.svelte';
+	import ScheduleByCinema from '#lib/components/ScheduleByCinema.svelte';
+	import ViewSwitch from '#lib/components/ViewSwitch.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import type { SortMode } from '#lib/models/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { now } from '#lib/state/clock.svelte.ts';
+	import { HomeFilters } from '#lib/state/homeFilters.svelte.ts';
+	import { ScheduleResource } from '#lib/state/schedule.svelte.ts';
+	import { formatDateLabel } from '#lib/utils/dates.ts';
 	import {
 		availableTechs,
 		countShowtimes,
@@ -25,7 +25,7 @@
 		hasMatches,
 		nowItems,
 		sortMovies
-	} from '$lib/utils/schedule';
+	} from '#lib/utils/schedule.ts';
 
 	const filters = new HomeFilters();
 	const sortOptions: { value: SortMode; label: string }[] = [

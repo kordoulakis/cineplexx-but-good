@@ -5,8 +5,8 @@
  */
 import type { Attachment } from 'svelte/attachments';
 import { SvelteMap } from 'svelte/reactivity';
-import type { SeatCount } from '$lib/models/movie/SeatCount';
-import type { SeatCounts } from '$lib/models/movie/SeatCounts';
+import type { SeatCount } from '#lib/models/movie/SeatCount.ts';
+import type { SeatCounts } from '#lib/models/movie/SeatCounts.ts';
 
 /** Matches the server's cache lifetime: counts change as people book. */
 const TTL_MS = 5 * 60 * 1000;

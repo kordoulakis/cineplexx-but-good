@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ThemeSwitcher from '$lib/components/ThemeSwitcher.svelte';
+	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
 	import ClapperboardIcon from '@lucide/svelte/icons/clapperboard';
 	import TicketIcon from '@lucide/svelte/icons/ticket';
-	import { cn } from '$lib/utils';
+	import { cn } from '#lib/utils.ts';
 
 	const links = [
 		{
@@ -28,9 +28,9 @@
 			class="flex items-baseline gap-1.5 transition-opacity hover:opacity-80"
 			aria-label="Cineplexx but good — home"
 		>
-			<span class="text-2xl leading-none font-black tracking-tighter uppercase sm:text-4xl"
-				>Cineplexx</span
-			>
+			<span class="text-2xl leading-none font-black tracking-tighter uppercase sm:text-4xl">
+				Cineplexx
+			</span>
 			<span class="text-[11px] font-light text-cineplexx uppercase sm:text-sm">but good</span>
 		</a>
 

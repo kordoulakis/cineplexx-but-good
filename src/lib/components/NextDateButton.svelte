@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { CinemaSchedules } from '$lib/models/movie/CinemaSchedules';
+	import type { CinemaSchedules } from '#lib/models/movie/CinemaSchedules.ts';
 	import { untrack } from 'svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { findNextMatchingDate } from '$lib/state/schedule.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { findNextMatchingDate } from '#lib/state/schedule.svelte.ts';
 
 	let {
 		from,

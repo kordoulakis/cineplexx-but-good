@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { parseDate } from '@internationalized/date';
-	import Calendar from '$lib/components/ui/calendar/calendar.svelte';
-	import * as Popover from '$lib/components/ui/popover';
-	import { Button } from '$lib/components/ui/button';
+	import Calendar from '#lib/components/ui/calendar/calendar.svelte';
+	import * as Popover from '#lib/components/ui/popover/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -15,8 +15,8 @@
 		formatShortDate,
 		formatWeekday,
 		MAX_DAYS_AHEAD
-	} from '$lib/utils/dates';
-	import { cn } from '$lib/utils';
+	} from '#lib/utils/dates.ts';
+	import { cn } from '#lib/utils.ts';
 
 	let {
 		value = $bindable(),
@@ -115,8 +115,10 @@
 					class={cn(
 						'text-[11px] font-semibold tracking-wide uppercase',
 						(!selected || inside) && 'text-muted-foreground'
-					)}>{dayLabel(date)}</span
+					)}
 				>
+					{dayLabel(date)}
+				</span>
 				<span class="text-sm font-bold tabular-nums">{formatDayMonth(date)}</span>
 				{#if marks}
 					<span

@@ -1,13 +1,13 @@
 <script lang="ts">
-	import type { NowItem } from '$lib/models/movie/NowItem';
-	import SeatsLeft from '$lib/components/SeatsLeft.svelte';
-	import SessionBadges from '$lib/components/SessionBadges.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import type { NowItem } from '#lib/models/movie/NowItem.ts';
+	import SeatsLeft from '#lib/components/SeatsLeft.svelte';
+	import SessionBadges from '#lib/components/SessionBadges.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import TicketIcon from '@lucide/svelte/icons/ticket';
-	import { now } from '$lib/state/clock.svelte';
-	import { watchSeats } from '$lib/state/seats.svelte';
-	import { formatTime } from '$lib/utils/dates';
-	import { cinemaShortName, isPastSession, purchaseUrl } from '$lib/utils/sessions';
+	import { now } from '#lib/state/clock.svelte.ts';
+	import { watchSeats } from '#lib/state/seats.svelte.ts';
+	import { formatTime } from '#lib/utils/dates.ts';
+	import { cinemaShortName, isPastSession, purchaseUrl } from '#lib/utils/sessions.ts';
 
 	let { item }: { item: NowItem } = $props();
 

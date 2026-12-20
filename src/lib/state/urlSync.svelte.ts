@@ -1,13 +1,13 @@
 import { untrack } from 'svelte';
 import { beforeNavigate, goto } from '$app/navigation';
-import { page } from '$app/state';
-import { toQueryString } from '$lib/utils/urlState';
+import { page, type ReadonlyURLSearchParams } from '$app/state';
+import { toQueryString } from '#lib/utils/urlState.ts';
 
 interface UrlSyncOptions {
 	/** The current state as query params (only non-default values). */
 	toParams: () => URLSearchParams;
 	/** Apply params from a navigation this page didn't make (link, back/forward, logo click). */
-	fromParams: (params: URLSearchParams) => void;
+	fromParams: (params: ReadonlyURLSearchParams) => void;
 	/** Delay URL writes (e.g. while typing in a search box). */
 	debounceMs?: number;
 }
@@ -48,8 +48,7 @@ export function syncWithUrl({ toParams, fromParams, debounceMs = 0 }: UrlSyncOpt
 				synced = next;
 				goto(`${page.url.pathname}${next}`, {
 					replaceState: true,
-					keepFocus: true,
-					noScroll: true
+					reset: false
 				});
 			};
 			if (debounceMs > 0) timer = setTimeout(write, debounceMs);

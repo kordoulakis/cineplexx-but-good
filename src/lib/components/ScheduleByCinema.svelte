@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { CinemaSection } from '$lib/utils/schedule';
-	import ErrorBanner from '$lib/components/ErrorBanner.svelte';
-	import MovieCard from '$lib/components/MovieCard.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import type { CinemaSection } from '#lib/utils/schedule.ts';
+	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import MovieCard from '#lib/components/MovieCard.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import { getCinemaBySlug, getScheduleCinema } from '$lib/data/cinemas';
-	import { hrefWithDate } from '$lib/utils/urlState';
+	import { getCinemaBySlug, getScheduleCinema } from '#lib/data/cinemas.ts';
+	import { hrefWithDate } from '#lib/utils/urlState.ts';
 
 	let {
 		sections,
@@ -38,8 +38,9 @@
 					<a
 						href={hrefWithDate(`/cinemas/${section.cinemaKey}`, date)}
 						class="underline decoration-primary/30 decoration-2 underline-offset-4 transition-colors hover:decoration-primary/80"
-						>{name}</a
 					>
+						{name}
+					</a>
 				</h2>
 				{#if cinema}
 					<Button
@@ -52,8 +53,10 @@
 					>
 						<span
 							class="flex size-5 shrink-0 items-center justify-center rounded-full bg-cineplexx text-[10px] font-black text-white"
-							aria-hidden="true">C</span
+							aria-hidden="true"
 						>
+							C
+						</span>
 						See on cineplexx.at
 						<ExternalLinkIcon class="size-3.5 opacity-70" aria-hidden="true" />
 					</Button>

@@ -1,6 +1,5 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { json } from '@sveltejs/kit';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import {
 	answerToFilters,
 	ASK_RESPONSE_SCHEMA,
@@ -8,10 +7,10 @@ import {
 	buildAskPrompt,
 	filtersToParams,
 	resolveTitle
-} from '$lib/server/ask';
-import { DEFAULT_GEMINI_MODEL, GeminiError, generateJson } from '$lib/server/gemini';
-import { viennaToday } from '$lib/utils/dates';
-import { toQueryString } from '$lib/utils/urlState';
+} from '#lib/server/ask.ts';
+import { DEFAULT_GEMINI_MODEL, GeminiError, generateJson } from '#lib/server/gemini.ts';
+import { viennaToday } from '#lib/utils/dates.ts';
+import { toQueryString } from '#lib/utils/urlState.ts';
 
 const MAX_TEXT_LENGTH = 200;
 
@@ -29,10 +28,10 @@ const WORKER_NAME = 'cineplexx-but-good';
 
 const noStore = { 'Cache-Control': 'no-store' };
 const fail = (error: string, status: number, debug?: unknown) =>
-	json({ error, debug }, { status, headers: noStore });
+	Response.json({ error, debug }, { status, headers: noStore });
 
 /**
- * Local dev (`vite dev`, `wrangler dev`) and Workers preview URLs get the model's
+ * Local dev (`vite dev`, `vite preview`) and Workers preview URLs get the model's
  * raw answers back as `debug`, for the browser console. Production never does.
  */
 function isDebugHost(url: URL): boolean {
@@ -127,7 +126,7 @@ export const POST: RequestHandler = async ({ request, url, platform, getClientAd
 
 		const params = toQueryString(filtersToParams(filters, today));
 		const debug = isDebugHost(url) ? { model, answer, title, params } : undefined;
-		return json({ params, debug }, { headers: noStore });
+		return Response.json({ params, debug }, { headers: noStore });
 	} catch (err) {
 		// Log the failure, never the visitor's text.
 		const reason = err instanceof Error ? err.message : String(err);
